@@ -147,24 +147,34 @@ function buyerCountry(raw) {           // pays de l'acheteur d'après la command
   const d = (raw && raw.data) || {}, c = d.customer || {}, a = c.address || d.address || d.billing_address || {};
   const cc = String(c.country || c.country_code || a.country || a.country_code || d.country || '').trim().toUpperCase();
   if (cc === 'BR' || cc === 'BRA' || /^BRA[SZ]IL$/.test(cc)) return 'BR';
-  if (/^[A-Z]{2}$/.test(cc)) return cc;
+  if (/^[A-Z]{2}$/.test(cc)) return cc;                          // un pays explicite (autre que le Brésil) l'emporte toujours
   const ph = String(c.phone || '').replace(/[\s().-]/g, '');
-  if (/^(\+|00)?55\d{10,11}$/.test(ph)) return 'BR';
-  return null;
+  if (/^(\+|00)55\d{10,11}$/.test(ph) || /^55\d{11}$/.test(ph)) return 'BR';   // indicatif brésilien sans ambiguïté
+  if (/^(\+|00)\d{6,}$/.test(ph)) return 'XX';                   // autre indicatif international = hors Brésil
+  return null;                                                   // inconnu : jamais bloqué pour ce motif
+}
+const PAID_EVS = ['order.paid', 'subscription.created', 'subscription.renewed'];
+// Sécurité anti-erreur : un client qui a au moins un achat payé NON marqué Brésil n'est jamais bloqué par pays (ni par la commande, ni par l'IP).
+async function paidOutsideGeo(email) {
+  if (!email) return false;
+  const r = await pool.query("select event, raw from purchases where email = $1 and (event = any($2) or event = 'manual.grant')", [email, PAID_EVS]);
+  return r.rows.some(x => { if (x.event === 'manual.grant') return true; const bc = buyerCountry(x.raw); return !(bc && GEO_BLOCK.has(bc)); });
 }
 async function accessOf(email) {
   const r = await pool.query('select event, kp_id, raw from purchases where email = $1 order by received_at, id', [email]);
-  const orders = new Map(); let manual = null, geo = null;   // manual.block / manual.unblock : blocage décidé dans l'admin (le dernier compte)
+  const orders = new Map(); let manual = null, geo = null, geoBad = 0, geoOk = 0;   // manual.block / manual.unblock : blocage décidé dans l'admin (le dernier compte)
   for (const p of r.rows) {
     if (p.event === 'manual.block') { manual = 'block'; continue; }
     if (p.event === 'manual.unblock') { manual = 'unblock'; continue; }
-    if (GEO_BLOCK.size && !p.event.startsWith('manual.')) { const bc = buyerCountry(p.raw); if (bc && GEO_BLOCK.has(bc)) geo = bc; }
+    if (GEO_BLOCK.size && p.event === 'manual.grant') geoOk++;      // accès libéré à la main par Lucas : jamais bloqué par pays
+    else if (GEO_BLOCK.size && PAID_EVS.includes(p.event)) { const bc = buyerCountry(p.raw); if (bc && GEO_BLOCK.has(bc)) { geoBad++; geo = bc; } else geoOk++; }
     const st = PAID_EV.has(p.event) ? 'paid' : p.event === 'order.refunded' ? 'refunded' : p.event === 'order.chargeback' ? 'chargeback' : null;
     if (st) orders.set(p.kp_id, st);
   }
   const v = [...orders.values()], paid = v.includes('paid');
   if (manual === 'block') return { paid: false, blocked: true, reason: 'admin' };
-  if (geo && manual !== 'unblock' && !GEO_ALLOW.has(email)) return { paid: false, blocked: true, reason: 'pays', country: geo };
+  // bloqué seulement si TOUS ses achats payés viennent d'un pays bloqué (geo = 'BR') ; un seul achat hors Brésil ou inconnu → jamais bloqué
+  if (geoBad > 0 && geoOk === 0 && manual !== 'unblock' && !GEO_ALLOW.has(email)) return { paid: false, blocked: true, reason: 'pays', country: geo };
   return { paid, blocked: !paid && (v.includes('refunded') || v.includes('chargeback')), reason: v.includes('chargeback') ? 'chargeback' : v.includes('refunded') ? 'refunded' : null };
 }
 // ---------- e-mail d'accès aux acheteurs (Brevo) ----------
@@ -358,7 +368,7 @@ async function authRoute(req, res, url) {
   if (cc && GEO_BLOCK.has(cc)) {                    // IP d'un pays bloqué (sauf e-mails autorisés ou débloqués à la main dans l'admin)
     let em = email;
     if (url.pathname === '/api/auth/me' || !em) { const uid = tokUid(b.tok); const u = uid && await userById(uid); if (u) em = u.email; }
-    let ok = !!em && GEO_ALLOW.has(em);
+    let ok = !!em && (GEO_ALLOW.has(em) || await paidOutsideGeo(em));   // client ayant acheté hors Brésil : jamais bloqué par l'IP
     if (!ok && em) { const m = await pool.query("select event from purchases where email = $1 and event in ('manual.block','manual.unblock') order by received_at desc, id desc limit 1", [em]); ok = m.rowCount > 0 && m.rows[0].event === 'manual.unblock'; }
     if (!ok) {
       await serverEvent(req, 'access_denied', em || null, null, { raison: 'pays', pays: cc, etape: url.pathname.replace('/api/auth/', '') }, b);
