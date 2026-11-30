@@ -139,17 +139,32 @@ async function kashpayWebhook(req, res) {
   send(res, 200, { received: true });
 }
 // accès d'un e-mail : payé (au moins une commande payée non remboursée), bloqué (tout remboursé / contesté)
+// Pays bloqués (variable Railway BLOCK_COUNTRIES, ex. « BR ») : IP de ce pays ou achat venant de ce pays → pas d'accès.
+// Exceptions : GEO_ALLOW_EMAILS (e-mails séparés par des virgules, ex. Lucas qui teste depuis le Brésil) et « Desbloquear » dans l'admin.
+const GEO_BLOCK = new Set(String(process.env.BLOCK_COUNTRIES || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean));
+const GEO_ALLOW = new Set(String(process.env.GEO_ALLOW_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean));
+function buyerCountry(raw) {           // pays de l'acheteur d'après la commande KashPay (champ pays, adresse ou indicatif téléphonique)
+  const d = (raw && raw.data) || {}, c = d.customer || {}, a = c.address || d.address || d.billing_address || {};
+  const cc = String(c.country || c.country_code || a.country || a.country_code || d.country || '').trim().toUpperCase();
+  if (cc === 'BR' || cc === 'BRA' || /^BRA[SZ]IL$/.test(cc)) return 'BR';
+  if (/^[A-Z]{2}$/.test(cc)) return cc;
+  const ph = String(c.phone || '').replace(/[\s().-]/g, '');
+  if (/^(\+|00)?55\d{10,11}$/.test(ph)) return 'BR';
+  return null;
+}
 async function accessOf(email) {
-  const r = await pool.query('select event, kp_id from purchases where email = $1 order by received_at, id', [email]);
-  const orders = new Map(); let manual = null;   // manual.block / manual.unblock : blocage décidé dans l'admin (le dernier compte)
+  const r = await pool.query('select event, kp_id, raw from purchases where email = $1 order by received_at, id', [email]);
+  const orders = new Map(); let manual = null, geo = null;   // manual.block / manual.unblock : blocage décidé dans l'admin (le dernier compte)
   for (const p of r.rows) {
     if (p.event === 'manual.block') { manual = 'block'; continue; }
-    if (p.event === 'manual.unblock') { manual = null; continue; }
+    if (p.event === 'manual.unblock') { manual = 'unblock'; continue; }
+    if (GEO_BLOCK.size && !p.event.startsWith('manual.')) { const bc = buyerCountry(p.raw); if (bc && GEO_BLOCK.has(bc)) geo = bc; }
     const st = PAID_EV.has(p.event) ? 'paid' : p.event === 'order.refunded' ? 'refunded' : p.event === 'order.chargeback' ? 'chargeback' : null;
     if (st) orders.set(p.kp_id, st);
   }
   const v = [...orders.values()], paid = v.includes('paid');
   if (manual === 'block') return { paid: false, blocked: true, reason: 'admin' };
+  if (geo && manual !== 'unblock' && !GEO_ALLOW.has(email)) return { paid: false, blocked: true, reason: 'pays', country: geo };
   return { paid, blocked: !paid && (v.includes('refunded') || v.includes('chargeback')), reason: v.includes('chargeback') ? 'chargeback' : v.includes('refunded') ? 'refunded' : null };
 }
 // ---------- e-mail d'accès aux acheteurs (Brevo) ----------
@@ -294,7 +309,8 @@ async function adminMail(req, res, url) {
   }
   send(res, 404, { error: 'introuvable' });
 }
-const BLOCK_MSG = r => r === 'admin' ? "L'accès à ce compte a été suspendu. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous."
+const BLOCK_MSG = r => r === 'pays' ? "Désolé, cette application n'est pas disponible dans votre pays."
+  : r === 'admin' ? "L'accès à ce compte a été suspendu. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous."
   : r === 'chargeback'
   ? "L'accès à ce compte est suspendu suite à une contestation de paiement. Écrivez-nous pour le rétablir."
   : "L'accès à ce compte a été clôturé suite au remboursement de votre achat.";
@@ -337,6 +353,17 @@ async function authRoute(req, res, url) {
   if (ip && BLOCKED_IPS.has(ip)) {
     await serverEvent(req, 'access_denied', email || null, null, { raison: 'ip_bloquee', etape: url.pathname.replace('/api/auth/', '') }, b);
     return url.pathname === '/api/auth/me' ? R(200, { ok: false, blocked: true, error: BLOCK_MSG('admin') }) : R(403, { error: BLOCK_MSG('admin'), blocked: true });
+  }
+  const cc = GEO_BLOCK.size ? country(ip) : null;
+  if (cc && GEO_BLOCK.has(cc)) {                    // IP d'un pays bloqué (sauf e-mails autorisés ou débloqués à la main dans l'admin)
+    let em = email;
+    if (url.pathname === '/api/auth/me' || !em) { const uid = tokUid(b.tok); const u = uid && await userById(uid); if (u) em = u.email; }
+    let ok = !!em && GEO_ALLOW.has(em);
+    if (!ok && em) { const m = await pool.query("select event from purchases where email = $1 and event in ('manual.block','manual.unblock') order by received_at desc, id desc limit 1", [em]); ok = m.rowCount > 0 && m.rows[0].event === 'manual.unblock'; }
+    if (!ok) {
+      await serverEvent(req, 'access_denied', em || null, null, { raison: 'pays', pays: cc, etape: url.pathname.replace('/api/auth/', '') }, b);
+      return url.pathname === '/api/auth/me' ? R(200, { ok: false, blocked: true, error: BLOCK_MSG('pays') }) : R(403, { error: BLOCK_MSG('pays'), blocked: true });
+    }
   }
   if (url.pathname === '/api/auth/check') {
     if (limited('chk:' + ip, 40, 15 * 60e3)) return R(429, { error: 'Trop de tentatives. Réessayez dans quelques minutes.' });
