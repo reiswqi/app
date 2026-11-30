@@ -141,12 +141,15 @@ async function kashpayWebhook(req, res) {
 // accès d'un e-mail : payé (au moins une commande payée non remboursée), bloqué (tout remboursé / contesté)
 async function accessOf(email) {
   const r = await pool.query('select event, kp_id from purchases where email = $1 order by received_at, id', [email]);
-  const orders = new Map();
+  const orders = new Map(); let manual = null;   // manual.block / manual.unblock : blocage décidé dans l'admin (le dernier compte)
   for (const p of r.rows) {
+    if (p.event === 'manual.block') { manual = 'block'; continue; }
+    if (p.event === 'manual.unblock') { manual = null; continue; }
     const st = PAID_EV.has(p.event) ? 'paid' : p.event === 'order.refunded' ? 'refunded' : p.event === 'order.chargeback' ? 'chargeback' : null;
     if (st) orders.set(p.kp_id, st);
   }
   const v = [...orders.values()], paid = v.includes('paid');
+  if (manual === 'block') return { paid: false, blocked: true, reason: 'admin' };
   return { paid, blocked: !paid && (v.includes('refunded') || v.includes('chargeback')), reason: v.includes('chargeback') ? 'chargeback' : v.includes('refunded') ? 'refunded' : null };
 }
 // ---------- e-mail d'accès aux acheteurs (Brevo) ----------
@@ -291,7 +294,8 @@ async function adminMail(req, res, url) {
   }
   send(res, 404, { error: 'introuvable' });
 }
-const BLOCK_MSG = r => r === 'chargeback'
+const BLOCK_MSG = r => r === 'admin' ? "L'accès à ce compte a été suspendu. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous."
+  : r === 'chargeback'
   ? "L'accès à ce compte est suspendu suite à une contestation de paiement. Écrivez-nous pour le rétablir."
   : "L'accès à ce compte a été clôturé suite au remboursement de votre achat.";
 
@@ -321,11 +325,19 @@ async function serverEvent(req, type, email, uid, detail, body = {}) {   // év�
     [email, str(body.name, 200), str(body.device, 64), str(body.session, 64), type, JSON.stringify(detail || {}), str(req.headers['user-agent'], 400), ip, chain, country(ip), uid, !!uid]).catch(e => console.error('event', e.message));
 }
 const pub = u => ({ name: u.name, email: u.email });
+// IP bloquées (table blocked_ips), gardées en mémoire et relues après chaque changement
+let BLOCKED_IPS = new Set();
+async function loadBlockedIps() { try { const r = await pool.query('select ip from blocked_ips where active'); BLOCKED_IPS = new Set(r.rows.map(x => x.ip)); } catch (e) {} }
+setTimeout(loadBlockedIps, 5e3).unref(); setInterval(loadBlockedIps, 10 * 60e3).unref();
 async function authRoute(req, res, url) {
   const { ip } = clientIp(req);
   let b = {}; try { b = JSON.parse(await readBody(req, 8192)); } catch (e) { return send(res, 400, { error: 'Requête invalide.' }, CORS); }
   const email = String(b.email || '').trim().toLowerCase().slice(0, 200), pw = String(b.password || '');
   const R = (code, body) => send(res, code, body, CORS);
+  if (ip && BLOCKED_IPS.has(ip)) {
+    await serverEvent(req, 'access_denied', email || null, null, { raison: 'ip_bloquee', etape: url.pathname.replace('/api/auth/', '') }, b);
+    return url.pathname === '/api/auth/me' ? R(200, { ok: false, blocked: true, error: BLOCK_MSG('admin') }) : R(403, { error: BLOCK_MSG('admin'), blocked: true });
+  }
   if (url.pathname === '/api/auth/check') {
     if (limited('chk:' + ip, 40, 15 * 60e3)) return R(429, { error: 'Trop de tentatives. Réessayez dans quelques minutes.' });
     if (!EMAIL_RE.test(email)) return R(400, { error: 'Adresse e-mail invalide.' });
@@ -508,6 +520,23 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/auth/') && req.method === 'POST') return await authRoute(req, res, url);
     if (url.pathname === '/api/webhooks/kashpay' && req.method === 'POST') return await kashpayWebhook(req, res);
+    if (url.pathname === '/api/admin/block' && req.method === 'POST') {      // bloquer / débloquer l'accès d'un client à la main
+      if (!okToken(req)) return send(res, 401, { error: 'Sessão expirada' });
+      let b = {}; try { b = JSON.parse(await readBody(req, 4096)); } catch (e) {}
+      const email = String(b.email || '').trim().toLowerCase(), on = b.block !== false;
+      if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'E-mail inválido.' });
+      await savePurchase({ event: on ? 'manual.block' : 'manual.unblock', created_at: new Date().toISOString(), data: { id: 'manual-block-' + Date.now(), status: on ? 'blocked' : 'unblocked', customer: { email } } }, clientIp(req).ip);
+      // IP du client (journal + création du compte) : bloquées avec lui, débloquées avec lui
+      let ips = [];
+      if (on && b.ips !== false) {
+        const r = await pool.query(`select distinct ip from (select ip from events where email = $1 union select created_ip as ip from users where email = $1) x where ip is not null and ip <> ''`, [email]);
+        ips = r.rows.map(x => x.ip).slice(0, 50);
+        for (const x of ips) await pool.query(`insert into blocked_ips (ip, email, active) values ($1,$2,true) on conflict (ip) do update set active = true, email = excluded.email, created_at = now()`, [x, email]);
+      } else if (!on) { const r = await pool.query('update blocked_ips set active = false where email = $1 returning ip', [email]); ips = r.rows.map(x => x.ip); }
+      await loadBlockedIps();
+      await serverEvent(req, on ? 'block_admin' : 'unblock_admin', email, null, { par: 'admin', ips: ips.length });
+      return send(res, 200, { ok: true, blocked: on, ips });
+    }
     if (url.pathname === '/api/admin/grant' && req.method === 'POST') {      // libérer l'accès à la main (achat ancien, autre moyen de paiement…)
       if (!okToken(req)) return send(res, 401, { error: 'Sessão expirada' });
       let b = {}; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch (e) {}

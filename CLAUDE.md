@@ -39,6 +39,8 @@ Page de vente « Découvrez votre ange gardien » (https://reiswqi.github.io/a/,
 - Divine Truth, Solomon's Wisdom, Daily Decree (autres pratiques de l'app anglaise) : non ajoutées, seulement si Lucas le demande.
 - Contenu des thèmes des autres mois (décembre, janvier…) quand Lucas envoie les leçons.
 
+- **Blocage manuel** (30/11/2026) : fiche client de l'admin → « 🚫 Bloquear acesso » / « ✅ Desbloquear acesso » (POST /api/admin/block {email, block}) : achat `manual.block`/`manual.unblock` (le dernier compte, `accessOf` → reason `admin`), déconnexion à l'ouverture de l'app ; les IP du client (events + création du compte) vont dans `blocked_ips` → inscription/connexion/`me` refusées depuis ces IP (`BLOCKED_IPS` en mémoire). Attention : une IP peut être partagée (famille, opérateur mobile).
+
 ## Règles de travail
 - Dans le Chromium de test, Cormorant affiche les accents décalés (coût, contrôle) : bug d'affichage de l'environnement, pas des textes (déjà en NFC).
 - `src.html` doit garder en tête `<meta charset="utf-8">` et `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` : sans elles, l'iPhone affiche la page en 980 px (tout minuscule). Tester aussi avec `devices['iPhone 13']` dans Playwright. `html,body{margin:0}` est obligatoire (sinon 8 px de marge du navigateur = trou en bas à gauche) ; la barre d'onglets a un fond pleine largeur (`nav.tabs::before`) pour tablette/ordinateur. Tester iPhone, Pixel, iPad et 1366 px.

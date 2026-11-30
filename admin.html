@@ -116,16 +116,18 @@ const CONSENT_TXT={
  '2026-11-v2':["as Condições de uso e a Política de privacidade","Texto exibido na tela de login: « En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité. » (os textos completos também estão na página de vendas e no menu da conta do app) As Conditions d'utilisation (versão de 18/11/2026) dizem, na seção « Sécurité et historique d'utilisation » : « Pour protéger votre compte et confirmer que votre accès fonctionne bien, l'application conserve un historique technique de vos connexions (date, appareil, adresse IP) et des contenus ouverts. En cas de contestation d'un paiement, cet historique peut être transmis à notre prestataire de paiement pour attester de l'accès au service. » Elas também dizem que o acesso é pessoal e que, após o reembolso, o acesso é encerrado."]};
 const money=(c,cur)=>c==null?'—':(c/100).toLocaleString('pt-BR',{style:'currency',currency:cur||'EUR'});
 const PEV={'order.paid':['pago','ok'],'subscription.created':['assinatura','ok'],'subscription.renewed':['renovação','ok'],'manual.grant':['liberado por você','gold'],
- 'order.refunded':['reembolsado',''],'order.chargeback':['CHARGEBACK',''],'order.created':['iniciou checkout','gold'],'order.awaiting_payment':['aguardando','gold'],
+ 'order.refunded':['reembolsado',''],'manual.block':['bloqueado',''],'manual.unblock':['desbloqueado','gold'],'order.chargeback':['CHARGEBACK',''],'order.created':['iniciou checkout','gold'],'order.awaiting_payment':['aguardando','gold'],
  'order.abandoned':['abandonou','gold'],'order.failed':['recusado',''],'subscription.failed':['renovação recusada',''],'subscription.canceled':['assinatura cancelada','']};
 const ptag=ev=>{const x=PEV[ev]||[ev,'gold'];return `<span class="tag ${x[1]}">${esc(x[0])}</span>`};
 const offersTxt=o=>(Array.isArray(o)?o:[]).map(x=>x.name).filter(Boolean).join(' + ')||'—';
 function label(e){const d=e.detail||{};switch(e.type){
- case 'purchase':return [({'order.paid':'💳 COMPRA APROVADA','manual.grant':'Acesso liberado manualmente por você','order.refunded':'REEMBOLSO PROCESSADO na KashPay','order.chargeback':'CHARGEBACK aberto na Stripe'}[d.event]||('KashPay: '+d.event)),
+ case 'purchase':return [({'order.paid':'💳 COMPRA APROVADA','manual.grant':'Acesso liberado manualmente por você','manual.block':'🚫 Acesso BLOQUEADO por você','manual.unblock':'Acesso desbloqueado por você','order.refunded':'REEMBOLSO PROCESSADO na KashPay','order.chargeback':'CHARGEBACK aberto na Stripe'}[d.event]||('KashPay: '+d.event)),
    [offersTxt(d.offers),money(d.amount,d.currency),d.payment_id&&'pagamento '+d.payment_id,d.card_holder&&'titular do cartão: '+d.card_holder].filter(Boolean).join(' · ')];
  case 'access_denied':return ['Acesso NEGADO',({chargeback:'compra em chargeback',refunded:'compra reembolsada',pas_achat:'nenhuma compra com este e-mail'}[d.raison]||d.raison)+' · '+(d.etape||'')];
  case 'grant_admin':return ['Você liberou o acesso manualmente pelo painel','(IP e aparelho deste registro são os seus)'];
  case 'defi':return d.ev==='debut'?['🌅 Começou o Desafio de 21 dias','']:['✅ Concluiu o DIA '+d.jour+' do Desafio de 21 dias',d.note?'escreveu '+d.note+' caracteres no diário':''];
+ case 'block_admin':return ['🚫 Acesso BLOQUEADO por você'+(d.ips?' (+ '+d.ips+' IP)':''),''];
+ case 'unblock_admin':return ['Acesso desbloqueado por você',''];
  case 'reset_request':return ['Pediu um link para redefinir a senha (e-mail enviado)',''];
  case 'reset_done':return ['Redefiniu a senha pelo link do e-mail e entrou',''];
  case 'pdreveal':return ['✨ Revelou a oração do dia',d.titre||''];
@@ -247,8 +249,9 @@ function drawClient(){const D=ST.detail,app=$('#app');
  if(D.loading){app.innerHTML=top+'<p class="muted">Carregando histórico…</p>';return}
  if(D.err){app.innerHTML=top+`<p class="err">${esc(D.err)}</p>`;return}
  const A=D.access||{},purPanel=`<div class="panel"><h3>Compras (KashPay)</h3>
-  <p>Acesso ao app: ${A.blocked?`<span class="tag">BLOQUEADO (${A.reason==='chargeback'?'chargeback':'reembolso'})</span>`:A.paid?'<span class="tag ok">liberado (compra ativa)</span>':'<span class="tag gold">sem compra registrada</span>'}
-  ${!A.paid?` <button class="btn noprint" data-a="grant" data-e="${esc(D.email)}" style="margin-left:6px">🛠️ Liberar acesso manualmente</button>`:''}</p>
+  <p>Acesso ao app: ${A.blocked?`<span class="tag">BLOQUEADO (${A.reason==='admin'?'por você':A.reason==='chargeback'?'chargeback':'reembolso'})</span>`:A.paid?'<span class="tag ok">liberado (compra ativa)</span>':'<span class="tag gold">sem compra registrada</span>'}
+  ${!A.paid&&A.reason!=='admin'?` <button class="btn noprint" data-a="grant" data-e="${esc(D.email)}" style="margin-left:6px">🛠️ Liberar acesso manualmente</button>`:''}
+  ${A.reason==='admin'?` <button class="btn noprint" data-a="block" data-on="0" data-e="${esc(D.email)}" style="margin-left:6px">✅ Desbloquear acesso</button>`:` <button class="btn noprint" data-a="block" data-on="1" data-e="${esc(D.email)}" style="margin-left:6px">🚫 Bloquear acesso</button>`}</p>
   ${(D.pur||[]).length?`<div class="scroll"><table><tr><th>Data</th><th>Evento</th><th>Oferta</th><th>Valor</th><th>Pagamento</th><th>Origem</th></tr>${D.pur.map(x=>`<tr><td>${fmtDT(x.paid_at||x.event_at||x.received_at)}</td><td>${ptag(x.event)}</td><td>${esc(offersTxt(x.offers))}</td><td>${money(x.amount,x.currency)}</td><td>${esc(x.payment_id||x.kp_id||'')}${x.card_holder?'<br><span class="muted">titular: '+esc(x.card_holder)+'</span>':''}</td><td>${esc(['utm_source','utm_campaign','utm_content'].map(k=>(x.tracking||{})[k]).filter(Boolean).join(' / ')||'—')}</td></tr>`).join('')}</table></div>`:'<p class="muted">Nenhum aviso da KashPay para este e-mail.</p>'}</div>`;
  if(!D.ev.length){app.innerHTML=top+`<div class="panel"><h3>${esc((D.pur.find(x=>x.name)||{}).name||D.email)}</h3><p class="err">Este cliente ainda não entrou no app.</p></div>`+purPanel;return}
  const ev=D.ev,mine=ev.filter(e=>e.email===D.email),name=(mine.slice().reverse().find(e=>e.name)||{}).name||'—';
@@ -334,6 +337,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   fetch(API+'/api/admin/mail/send',{method:'POST',headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json'},body:JSON.stringify({max:n})})
    .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(async({ok,j})=>{if(!ok){b.disabled=false;b.textContent='Tentar de novo';return $('#mres').textContent='✗ '+(j.error||'Erro')}
     ST.mail=await api('mail/status').catch(()=>ST.mail);draw();const e=$('#mres');if(e)e.textContent=`✓ ${j.sent} enviado(s)`+(j.failed?` · ✗ ${j.failed} falharam: ${j.errors.join(' · ')}`:'')+` · faltam ${j.left}`})}
+ else if(a==='block'){const on=b.dataset.on==='1';if(!confirm(on?'Bloquear o acesso de '+b.dataset.e+' ao app? A pessoa será desconectada e não conseguirá mais entrar. Os IPs dela também serão bloqueados (ninguém consegue entrar ou criar conta a partir deles).':'Desbloquear o acesso de '+b.dataset.e+'?'))return;
+  fetch(API+'/api/admin/block',{method:'POST',headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.e,block:on})})
+   .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)return alert(j.error||'Erro');if(j.ips&&j.ips.length)alert((on?'Bloqueado. IPs bloqueados também: ':'Desbloqueado. IPs liberados: ')+j.ips.join(', '));ST.sales=null;ST.clients=null;openClient(b.dataset.e)})}
  else if(a==='grant'){if(!confirm('Liberar o acesso de '+b.dataset.e+' manualmente (como se tivesse comprado)?'))return;
   fetch(API+'/api/admin/grant',{method:'POST',headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json'},body:JSON.stringify({email:b.dataset.e})})
    .then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!ok)return alert(j.error||'Erro');ST.sales=null;ST.clients=null;openClient(b.dataset.e)})}

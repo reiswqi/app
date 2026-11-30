@@ -124,3 +124,11 @@ create table if not exists password_resets (
   used_at    timestamptz,
   ip         text
 );
+
+-- IP bloquées depuis l'admin (bouton « Bloquer » d'un client) : inscription et connexion refusées depuis ces IP
+create table if not exists blocked_ips (
+  ip         text primary key,
+  email      text,                 -- client à l'origine du blocage
+  created_at timestamptz not null default now(),
+  active     boolean not null default true
+);
