@@ -1182,14 +1182,14 @@ function pioHomeCard(){if(!pioOwned())return '';const d=pioDone(),n=pioNext(),ok
 function pioLibCard(){return pcard('data-a="tab" data-t="pio"',pioCover(),'Le Carême de Padre Pio',pioOwned()?(pioDone()>=40?'40 matins accomplis':pioDone()?`${pioDone()} sur 40 matins`:'40 matins pour votre famille'):'Offre spéciale · 40 matins',pioOwned()?`${ic('pray')} ${pioDone()?'Continuer':'Commencer'}`:`${ic('lock')} Découvrir`,'',pioOwned()?'':'dim')}
 function vPio(){
  if(!pioOwned())return `${back('lib')}
-  <section class="thero" style="background-image:url(img/pio-hero.jpg)"><div class="thero-in"><span class="tbadge">${ic('lock')}Offre spéciale</span>
+  <section class="thero" style="background-image:url(img/pio-hero.jpg);background-position:74% 30%"><div class="thero-in"><span class="tbadge">${ic('lock')}Offre spéciale</span>
    <h1>Le Carême de Padre Pio</h1><span class="tsub">40 matins pour confier chacun de vos proches à son ange gardien.</span></div></section>
   <div class="panel"><p>Ce programme est réservé aux personnes qui l'ont ajouté à leur commande.</p><p class="small soft">Vous l'avez acheté et il ne s'ouvre pas ? Utilisez la même adresse e-mail que pour votre achat, ou écrivez-nous : <a href="mailto:${SUPPORT}" style="color:var(--accent)">${SUPPORT}</a></p>
   ${PIO_URL?`<a class="btn gold" href="${PIO_URL}" target="_blank" rel="noopener" data-a="piobuy">${ic('spark')} Découvrir l'offre</a>`:''}</div>`;
  if(!S.pio.set)return vPioNames();
  const d=pioDone(),n=pioNext(),end=d>=40,lockTxt=m=>m===d+1&&S.pio.last===TODAY?`S'ouvre dans ${pdLeft()}`:'Verrouillé';
  return `${back('lib')}
- <section class="thero" style="background-image:url(img/pio-hero.jpg)"><div class="thero-in"><span class="tbadge">${ic('pray')}40 matins · votre famille</span>
+ <section class="thero" style="background-image:url(img/pio-hero.jpg);background-position:74% 30%"><div class="thero-in"><span class="tbadge">${ic('pray')}40 matins · votre famille</span>
   <h1>Le Carême de Padre Pio</h1><span class="tsub">Chaque matin, une prière à l'ange gardien, avec les prénoms de ceux que vous aimez.</span>
   <div class="tprog"><span class="bar"><i style="width:${d/40*100}%"></i></span><b>${d}/40</b></div>
   ${end?`<button class="btn gold" data-a="piolivre">${ic('book')} Mon livre de prières de famille</button>`
