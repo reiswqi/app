@@ -6,7 +6,7 @@ const SLOTS = ['08:15', '12:30', '19:45'];             // heure de Paris
 // {p} = prénom (ou rien), chaque étape : s = objet, pre = aperçu dans la boîte de réception, b = paragraphes, cta, go = route de l'app
 const STEPS = [
  { s: '{p}votre espace est ouvert… il ne manque que vous', pre: 'Tout est prêt : un seul bouton à toucher.', go: '',
-   b: ["Votre achat est bien confirmé et votre espace <b>Prière Sacrée</b> est ouvert depuis hier.", "Vos prières, vos programmes et vos bonus vous attendent. Il ne manque plus qu'une chose : <b>vous</b>.", "En touchant le bouton, votre e-mail est déjà rempli. Choisissez simplement un mot de passe, et vous y êtes."], cta: 'Entrer dans mon espace' },
+   b: ["Votre achat est bien confirmé et votre espace <b>Prière Sacrée</b> est ouvert depuis hier.", "Vos prières, vos programmes et vos bonus vous attendent. Il ne manque plus qu'une chose : <b>vous</b>.", "Touchez le bouton : vous entrez directement, sans mot de passe à retenir."], cta: 'Entrer dans mon espace' },
  { s: 'Une prière a été scellée pour vous ce matin', pre: "Elle ne s'ouvre qu'une fois par jour, et seulement pour vous.", go: 'message',
    b: ["Chaque matin, une prière est choisie pour vous et placée sous un <b>sceau de cire</b>.", "Celle d'aujourd'hui vous attend encore. Personne d'autre ne reçoit la même que vous.", "Touchez le sceau, et découvrez aussi ce qu'elle signifie <b>pour votre journée</b>."], cta: 'Briser le sceau' },
  { s: 'Pourquoi tant de prières restent sans réponse ?', pre: "Ce n'est pas un manque de foi. C'est autre chose…", go: 'prog-fond-1',
@@ -20,7 +20,7 @@ const STEPS = [
  { s: "Le chant que saint Michel n'ignore jamais", pre: 'Protection pour vous, votre maison et ceux que vous aimez.', go: 'prog-chant-1',
    b: ["Il y a des jours où l'on se sent attaqué : par la peur, par la fatigue, par les mauvaises nouvelles.", "Le <b>Chant Sacré de l'Archange Michel</b> est une prière chantée pour l'appeler à se tenir devant vous.", "Écoutez-le une fois ce matin. Beaucoup le gardent ensuite pour chaque matin difficile."], cta: 'Écouter le Chant Sacré' },
  { s: '{p}avez-vous oublié votre accès ?', pre: "Votre e-mail est déjà rempli. Il reste une seule étape.", go: '',
-   b: ["Nous remarquons que vous n'êtes pas encore entré dans votre espace. Ce n'est pas grave : c'est très simple.", "1. Touchez le bouton ci-dessous.<br>2. Écrivez votre nom.<br>3. Choisissez un mot de passe et notez-le sur un papier.", "Un souci ? <b>Répondez simplement à cet e-mail</b>, une vraie personne vous aide."], cta: 'Entrer maintenant' },
+   b: ["Nous remarquons que vous n'êtes pas encore entré dans votre espace. Ce n'est pas grave : c'est très simple.", "Touchez simplement le bouton ci-dessous : vous entrez directement, <b>sans mot de passe</b>. La prochaine fois, votre adresse e-mail d'achat suffit.", "Un souci ? <b>Répondez simplement à cet e-mail</b>, une vraie personne vous aide."], cta: 'Entrer maintenant' },
  { s: 'La fréquence qui brise le cycle des retards', pre: 'Ce qui traîne depuis des années peut enfin avancer.', go: 'prog-freq-2',
    b: ["Un projet qui n'aboutit pas. Une réponse qui n'arrive pas. Un cycle qui se répète.", "La première des 7 Fréquences, <b>L'Éveil</b>, a été pensée pour une seule chose : briser ce cycle des retards.", "Écoutez-la ce soir, de préférence avec des écouteurs, juste avant de dormir."], cta: "Écouter L'Éveil" },
  { s: 'Votre ange gardien est-il réveillé ?', pre: 'Il est à vos côtés depuis votre naissance.', go: 'prog-chant-2',

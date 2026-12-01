@@ -380,6 +380,29 @@ async function authRoute(req, res, url) {
     if (!EMAIL_RE.test(email)) return R(400, { error: 'Adresse e-mail invalide.' });
     const r = await pool.query('select 1 from users where email = $1', [email]); return R(200, { exists: r.rowCount > 0 });
   }
+  if (url.pathname === '/api/auth/email') {        // entrée avec le seul e-mail d'achat (public âgé : pas de mot de passe à retenir)
+    if (limited('em:' + ip, 30, 15 * 60e3) || limited('emm:' + email, 20, 15 * 60e3)) return R(429, { error: 'Trop de tentatives. Réessayez dans quelques minutes.' });
+    if (!EMAIL_RE.test(email)) return R(400, { error: 'Adresse e-mail invalide.' });
+    const acc = await accessOf(email);
+    if (acc.blocked) { await serverEvent(req, 'access_denied', email, null, { raison: acc.reason, etape: 'entree_email' }, b); return R(403, { error: BLOCK_MSG(acc.reason), blocked: true }); }
+    if (ACCESS_MODE === 'buyers' && !acc.paid) { await serverEvent(req, 'access_denied', email, null, { raison: 'pas_achat', etape: 'entree_email' }, b);
+      return R(403, { error: "Nous ne trouvons pas d'achat avec cet e-mail. Utilisez l'adresse e-mail de votre achat ou écrivez-nous.", nobuy: true }); }
+    let u = (await pool.query('select * from users where email = $1', [email])).rows[0];
+    if (!u) {
+      let name = String(b.name || '').trim().slice(0, 120);
+      if (name.length < 2) { const n = await pool.query("select name from purchases where email = $1 and coalesce(name,'') <> '' order by received_at desc limit 1", [email]); name = n.rowCount ? String(n.rows[0].name).trim().slice(0, 120) : ''; }
+      if (name.length < 2) return R(200, { needName: true });
+      const h = await hashPass(crypto.randomBytes(24).toString('base64url'));   // aucun mot de passe à retenir : empreinte aléatoire
+      const r = await pool.query(`insert into users (email, name, pass_hash, pass_by, created_ip, created_country, created_ua, created_device, last_login_at)
+        values ($1,$2,$3,'email',$4,$5,$6,$7, now()) on conflict (email) do nothing returning *`, [email, name, h, ip, country(ip), str(req.headers['user-agent'], 400), str(b.device, 64)]);
+      if (r.rowCount) { u = r.rows[0]; await serverEvent(req, 'register', email, u.id, { mode: 'email', consent: str(b.consent, 40) }, { ...b, name }); }
+      else u = (await pool.query('select * from users where email = $1', [email])).rows[0];
+    } else {
+      await pool.query('update users set last_login_at = now() where id = $1', [u.id]);
+      await serverEvent(req, 'login_email', email, u.id, { consent: str(b.consent, 40) }, { ...b, name: u.name });
+    }
+    return R(200, { tok: userTok(u.id), ...pub(u) });
+  }
   if (url.pathname === '/api/auth/register') {
     if (limited('reg:' + ip, 10, 3600e3)) return R(429, { error: 'Trop de tentatives. Réessayez dans une heure.' });
     const name = String(b.name || '').trim().slice(0, 120);

@@ -42,9 +42,9 @@ function accessEmail(email, name) {
  <a href="${h(link)}" style="display:inline-block;background:#b98f3c;background-image:linear-gradient(90deg,#d9b866,#b98f3c);color:#ffffff;text-decoration:none;font-family:Arial,sans-serif;font-size:21px;font-weight:bold;letter-spacing:1px;padding:20px 34px;border-radius:12px">OUVRIR MON ESPACE</a>
 </td></tr>
 <tr><td style="padding:16px 26px 0;font-size:19px;line-height:1.6">
- En touchant le bouton, votre e-mail est <b>déjà rempli</b>. Il vous suffit de :
- <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;font-size:19px;line-height:1.5">
-  <tr><td valign="top" style="padding:6px 12px 6px 0;font-weight:bold;color:#8a6a1e">1.</td><td style="padding:6px 0">Écrire votre nom</td></tr>
+ En touchant le bouton, vous entrez <b>directement</b> dans votre espace.
+ <p style="margin:14px 0 0"><b>Aucun mot de passe à retenir :</b> la prochaine fois, indiquez simplement l'adresse e-mail de votre achat.</p>
+</td></tr>
   <tr><td valign="top" style="padding:6px 12px 6px 0;font-weight:bold;color:#8a6a1e">2.</td><td style="padding:6px 0">Choisir un mot de passe (6 caractères minimum)<br><span style="font-size:16px;color:#6b6b6b">Conseil : notez-le sur un papier.</span></td></tr>
   <tr><td valign="top" style="padding:6px 12px 6px 0;font-weight:bold;color:#8a6a1e">3.</td><td style="padding:6px 0">Toucher « Créer mon accès et entrer »</td></tr>
  </table>
@@ -70,10 +70,8 @@ Votre e-mail d'accès : ${email}
 
 Ouvrez votre espace : ${link}
 
-Votre e-mail est déjà rempli. Il vous suffit de :
-1. Écrire votre nom
-2. Choisir un mot de passe (6 caractères minimum) — notez-le sur un papier
-3. Toucher « Créer mon accès et entrer »
+En touchant le lien, vous entrez directement dans votre espace.
+Aucun mot de passe à retenir : la prochaine fois, indiquez simplement l'adresse e-mail de votre achat.
 
 Besoin d'aide ? Répondez simplement à cet e-mail.
 
