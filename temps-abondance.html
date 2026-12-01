@@ -579,6 +579,11 @@ blockquote cite{display:block;margin-top:6px;font:900 11px var(--body);letter-sp
 .video video{object-fit:contain;background:#000;z-index:2}
 .video .shield{position:absolute;top:0;right:0;width:22%;height:15%;z-index:3;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(10,20,38,.35)}
 .soon{padding:16px;display:flex;flex-direction:column;gap:6px}
+.mc.piorow{background:linear-gradient(135deg,#5a1622,#2a0a12);border-color:rgba(236,210,138,.55)}
+.mc.piorow .cv{flex:none;width:58px;height:78px;border-radius:8px;border:1px solid rgba(236,210,138,.5);background-size:cover;background-position:center}
+.pioprayer p{font:500 21px/1.6 var(--display);text-align:left;margin:0}.pionm{color:#7a1d2c;font-weight:700}
+.piotools{display:flex;flex-direction:column;gap:10px}.pionames{display:flex;flex-direction:column;gap:12px}
+.pionov{margin:10px 0;font:500 18px/1.55 var(--display);color:var(--ink)}.pionov .pionm{color:#f3dc98}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -747,7 +752,7 @@ const fdate=s=>new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long
 const seed=()=>({user:null,start:TODAY,lessons:{},journal:[],sa:null,saRead:[],gift:false,owned:[],rgift:false,refund:false,nm:{o:[],c:false,n:null,g:false},fc:{last:'',streak:0,days:[],f:{}}});
 let S;try{S=JSON.parse(localStorage.getItem('ta10'))}catch(e){}
 if(!S||!S.start)S=seed();
-S.nm=S.nm||{o:[],c:false,n:null,g:false};S.fc=S.fc||{last:'',streak:0,days:[],f:{}};
+S.nm=S.nm||{o:[],c:false,n:null,g:false};S.pio=S.pio||{n:{},set:false,start:'',done:[],last:'',nint:'',nd:[],nlast:''};S.ent=S.ent||{};S.fc=S.fc||{last:'',streak:0,days:[],f:{}};
 const save=()=>{try{localStorage.setItem('ta10',JSON.stringify(S))}catch(e){}};
 const fresh=()=>({tab:'home',prog:null,cur:0,mood:null,chat:[],busy:false,play:false,pos:0,saI:0,saBack:'home',off:null,offBack:'shop',ep:null,day:false,menu:false,rform:false,fresh:false,t0:'',nt:'o',nsel:null,fm:false,fsel:-1,fown:''});
 let V=fresh(),timer=null,sample=null,D=DAILY[0];
@@ -871,7 +876,7 @@ function vLogin(){if(!L.mail&&S.user){L.mail=S.user.email;L.name=S.user.name}
 // entrée avec le seul e-mail d'achat (pas de mot de passe) ; le nom n'est demandé que si l'achat ne le donne pas
 async function emailEnter(btn,err){L.busy=true;if(btn){btn.disabled=true;btn.textContent='✦ Entrée…'}
  const r=await authApi('email',{email:L.mail,name:L.s==='name'?L.name:''});
- if(r.status===200&&r.j.tok)return enterApp(r.j.name,r.j.email,r.j.tok);
+ if(r.status===200&&r.j.tok){S.ent=r.j.ent||{};return enterApp(r.j.name,r.j.email,r.j.tok)}
  if(r.status===200&&r.j.needName){L.busy=false;L.s='name';render();setTimeout(()=>$('#lname')?.focus(),80);return}
  if(r.status===0){L.busy=false;L.s='local';return render()}   // hors ligne : ancien écran sans serveur
  L.s='mail';return err(r.j.error||'Une erreur est survenue. Réessayez.')}
@@ -1097,6 +1102,149 @@ function pdPopup(){if($('#pdpop')||$('#unlock'))return;const u=document.createEl
 function pdMaybePopup(){if(!S.user||pdDone()||S.pdp===TODAY||V.day||V.menu||V.fm||V.tab!=='home'||$('#unlock')||$('#pdpop')||$('#welcome'))return;
  S.pdp=TODAY;save();setTimeout(pdPopup,700)}
 function pdClose(){const u=$('#unlock');if(!u)return;u.classList.add('out');setTimeout(()=>u.remove(),550)}
+// ---------- « Le Carême de Padre Pio » (upsell : 40 matins + neuvaine + livre de famille) ----------
+// Contenu original. Marqueurs remplacés par les prénoms saisis par le client : {moi} {conjoint} {enfants} {malades} {eloignes} {defunts} {famille}
+const PIO_CATS={malades:['🕯️','Pour les malades'],travail:['🍞','Travail, dettes et pain quotidien'],famille:['💛','Conjoint, enfants et petits-enfants'],maison:['🏠','Protection de la maison'],eloignes:['🕊️','Ceux qui se sont éloignés de Dieu']};
+const PIO_DAYS=[
+ {c:'malades',t:"Veiller sur ceux qui souffrent",p:"Ange de Dieu, toi qui veilles sur moi depuis mon premier jour, ce matin je te confie {malades}. Va auprès de chacun avant même qu'il ouvre les yeux. Pose ta main sur ce qui fait mal, apaise la fièvre et l'inquiétude, et murmure-leur qu'ils ne sont pas seuls. Seigneur, que ta paix entre dans leur chambre comme la lumière du matin. Amen."},
+ {c:'travail',t:"Le pain de ce jour",p:"Ange de Dieu, mon gardien, ce matin je te confie le pain de ma maison. Tu connais nos besoins avant que je les dise. Guide le travail de mes mains et de ceux que j'aime, ouvre les portes justes et garde-nous des inquiétudes inutiles. Seigneur, donne-nous aujourd'hui notre pain de ce jour, et un cœur reconnaissant pour le recevoir. Amen."},
+ {c:'famille',t:"Ceux que Dieu m'a confiés",p:"Ange de Dieu, ce matin je prononce devant toi les noms de ceux que j'aime : {famille}. Je ne peux pas être partout avec eux, mais toi, tu le peux. Accompagne-les sur leurs routes, dans leurs maisons et dans leurs pensées. Que chacun sente aujourd'hui qu'il est aimé de Dieu et de moi. Amen."},
+ {c:'maison',t:"Le seuil de ma maison",p:"Ange de Dieu, ce matin je te demande de te tenir au seuil de ma maison. Garde la porte par laquelle nous entrons et sortons. Que rien de mauvais ne franchisse ce seuil : ni la dispute, ni la peur, ni le malheur. Que tout ce qui entre ici soit béni, et que tout ce qui en sort porte la paix. Amen."},
+ {c:'eloignes',t:"Une lampe allumée pour eux",p:"Seigneur, ce matin je pense à {eloignes}. Ils se sont éloignés de toi, mais toi, tu ne t'es jamais éloigné d'eux. Ange de Dieu, marche à leurs côtés sans les brusquer. Mets sur leur chemin une parole, une rencontre, un signe qui leur rappelle qu'ils sont attendus. Je garde une lampe allumée pour leur retour. Amen."},
+ {c:'malades',t:"La nuit qui a été longue",p:"Ange de Dieu, certains de ceux que j'aime ont passé une nuit difficile. Je te confie {malades}. Donne-leur un peu de repos ce matin, une heure de répit, un sourire. Accompagne les médecins, les infirmiers et tous ceux qui les soignent. Que leurs mains soient guidées par la tienne. Amen."},
+ {c:'travail',t:"Pour les dettes qui pèsent",p:"Ange de Dieu, mon gardien, il y a des dettes et des factures qui pèsent sur mon cœur. Je ne te cache rien. Donne-moi la sagesse pour m'organiser, le courage pour demander de l'aide, et la paix pour ne pas me laisser écraser. Seigneur, ouvre des chemins que je ne vois pas encore. Je te fais confiance. Amen."},
+ {c:'famille',t:"Pour mon époux, mon épouse",p:"Ange de Dieu, ce matin je te confie {conjoint}. Garde notre amour vivant malgré les années et la fatigue. Mets de la douceur dans nos paroles et de la patience dans nos gestes. Là où il y a une blessure entre nous, apporte la guérison. Que notre foyer soit un lieu où l'on se sent aimé. Amen."},
+ {c:'maison',t:"La table familiale",p:"Ange de Dieu, ce matin je bénis la table de ma maison. Que les repas qui y seront partagés soient des moments de paix et de joie. Que personne ne manque de rien, et que nous n'oubliions jamais ceux qui ont faim. Seigneur, sois le premier invité de notre table. Amen."},
+ {c:'eloignes',t:"Ceux qui ne prient plus",p:"Ange de Dieu, ce matin je prie pour ceux qui ne prient plus : {eloignes}. Je prie à leur place, avec mes mots simples. Garde dans leur cœur une petite flamme, même cachée. Le jour où ils voudront revenir, qu'ils trouvent la porte ouverte et des bras qui les attendent. Amen."},
+ {c:'malades',t:"Une main posée sur l'épaule",p:"Ange de Dieu, je te confie ce matin {malades}. Sois pour eux comme une main posée sur l'épaule dans les moments de découragement. Rends-leur la force de manger, de se lever, de sourire. Et s'ils ont peur, rappelle-leur que le Seigneur traverse avec eux chaque épreuve. Amen."},
+ {c:'travail',t:"Pour ceux qui cherchent un travail",p:"Ange de Dieu, ce matin je te confie ceux de ma famille qui cherchent un travail ou qui souffrent dans le leur. Guide leurs pas vers les bonnes personnes et les bonnes portes. Donne-leur la confiance en eux et la persévérance. Seigneur, bénis le travail honnête de nos mains. Amen."},
+ {c:'famille',t:"Pour mes enfants",p:"Ange de Dieu, ce matin je te confie {enfants}. Tu les connais par leur nom. Veille sur eux là où ils sont aujourd'hui : sur la route, au travail, à l'école, dans leurs joies et leurs soucis. Garde-les des dangers visibles et invisibles. Et qu'ils sachent toujours qu'ils peuvent revenir à la maison. Amen."},
+ {c:'maison',t:"Le sommeil de la maison",p:"Ange de Dieu, ce matin je te remercie pour la nuit qui vient de passer. Je te confie aussi la nuit prochaine. Que chacun dans cette maison dorme en paix, sans cauchemar ni angoisse. Veille sur nos chambres comme une sentinelle fidèle. Amen."},
+ {c:'eloignes',t:"Une rencontre préparée",p:"Seigneur, je te confie {eloignes}. Prépare pour eux une rencontre : une personne bonne, un prêtre, un ami, un livre ou une chanson qui leur parle de toi sans les juger. Ange de Dieu, guide leurs pas vers cette rencontre. Je crois que rien n'est impossible à ton amour. Amen."},
+ {c:'malades',t:"Pour ceux qui sont seuls à l'hôpital",p:"Ange de Dieu, je pense ce matin à {malades}, et à tous ceux qui sont seuls dans une chambre d'hôpital. Fais-leur sentir une présence. Que le temps leur paraisse moins long, que les visites soient douces et que les nouvelles soient bonnes. Seigneur, sois leur compagnon. Amen."},
+ {c:'travail',t:"Une sage gestion",p:"Ange de Dieu, mon gardien, aide-moi aujourd'hui à bien gérer ce que j'ai, même si c'est peu. Donne-moi le discernement dans mes dépenses et la générosité dans mon cœur. Que je ne sois esclave ni de l'argent ni de la peur d'en manquer. Seigneur, tu es mon pourvoyeur. Amen."},
+ {c:'famille',t:"Pour mes petits-enfants",p:"Ange de Dieu, ce matin je te confie les plus jeunes de ma famille : {enfants}. Ils grandissent dans un monde difficile. Protège leur innocence, éclaire leur intelligence et garde leur cœur ouvert à la bonté. Que la foi que nous avons reçue arrive jusqu'à eux, d'une façon ou d'une autre. Amen."},
+ {c:'maison',t:"La paix dans les murs",p:"Ange de Dieu, ce matin je te demande la paix entre les murs de ma maison. Là où il y a des tensions, apporte le calme. Là où il y a des silences lourds, apporte une parole vraie. Que notre maison soit un refuge, et non un champ de bataille. Amen."},
+ {c:'eloignes',t:"Le fils qui revient",p:"Seigneur, tu as raconté l'histoire du père qui guettait le retour de son fils. Ce matin, je guette avec toi le retour de {eloignes}. Ange de Dieu, rappelle-leur la maison du Père, sa tendresse et son pardon. Je ne cesse pas d'espérer. Amen."},
+ {c:'malades',t:"La patience dans l'épreuve",p:"Ange de Dieu, donne à {malades} la patience dans l'épreuve. Quand les jours sont longs et les résultats incertains, garde leur cœur dans l'espérance. Et donne-moi, à moi aussi, la force de les accompagner sans m'épuiser. Seigneur, porte-nous tous ensemble. Amen."},
+ {c:'travail',t:"Pour un projet important",p:"Ange de Dieu, ce matin je te confie un projet qui compte pour ma famille. Tu sais ce dont nous avons besoin. Si ce chemin est bon, fais-le réussir ; s'il ne l'est pas, montre-nous le meilleur. Que tout se fasse dans l'honnêteté et la paix. Amen."},
+ {c:'famille',t:"Ceux qui sont loin",p:"Ange de Dieu, certains de ceux que j'aime vivent loin de moi : {famille}. La distance ne compte pas pour toi. Va les visiter ce matin de ma part. Dis-leur que je pense à eux et que je prie pour eux. Garde notre lien vivant malgré les kilomètres. Amen."},
+ {c:'maison',t:"Les voisins et le quartier",p:"Ange de Dieu, ce matin j'élargis ma prière à ceux qui vivent autour de ma maison : mes voisins, mon quartier, ma rue. Protège-nous des accidents, des vols et des violences. Fais de nous des voisins attentifs les uns aux autres. Amen."},
+ {c:'malades',t:"Les blessures du cœur",p:"Ange de Dieu, certaines maladies ne se voient pas : un deuil, une trahison, une peine ancienne. Je te confie ce matin {malades} et tous ceux qui portent une blessure du cœur. Viens la soigner avec douceur. Seigneur, toi qui guéris les cœurs brisés, panse leurs plaies. Amen."},
+ {c:'malades',t:"La santé de l'esprit",p:"Ange de Dieu, je te confie ce matin ceux qui souffrent dans leur esprit : la tristesse, l'angoisse, la solitude, la dépression. Je pense à {malades}. Apporte-leur un rayon de lumière aujourd'hui. Que quelqu'un leur tende la main au bon moment. Amen."},
+ {c:'travail',t:"Être reconnaissant",p:"Ange de Dieu, ce matin je ne veux rien demander pour le travail et l'argent : je veux remercier. Merci pour le toit sur notre tête, pour la nourriture d'hier, pour chaque fois où le nécessaire est arrivé à temps. Apprends-moi à voir ce qui est déjà donné. Amen."},
+ {c:'famille',t:"Le pardon en famille",p:"Ange de Dieu, il y a dans ma famille des blessures anciennes, des mots qui ont fait mal. Ce matin, je te les confie. Aide-nous à pardonner et à demander pardon. Que l'amour soit plus fort que les rancunes, pour {famille}. Amen."},
+ {c:'travail',t:"Pour ceux qui travaillent dur",p:"Ange de Dieu, ce matin je pense à ceux de ma famille qui travaillent dur, parfois trop. Donne-leur la force pour la journée, et le repos le soir. Que leur effort soit reconnu et récompensé. Garde-les des accidents et de l'épuisement. Amen."},
+ {c:'eloignes',t:"La prière qui ne se décourage pas",p:"Seigneur, cela fait longtemps que je prie pour {eloignes}, et parfois je me décourage. Ce matin, je recommence avec confiance. Ange de Dieu, porte ma prière jusqu'au Ciel, même quand je ne vois rien changer. Je crois que tu travailles en silence. Amen."},
+ {c:'malades',t:"Ceux qui soignent",p:"Ange de Dieu, ce matin je prie pour ceux qui soignent {malades} : les médecins, les infirmières, les aides, la famille qui veille. Donne-leur la force, la compétence et la tendresse. Qu'ils ne s'épuisent pas, et qu'ils sachent que leur service est précieux. Amen."},
+ {c:'travail',t:"La paix face à l'avenir",p:"Ange de Dieu, l'avenir me fait parfois peur : la retraite, les dépenses, ce qui pourrait arriver. Ce matin, je te confie ces inquiétudes. Rappelle-moi que demain appartient à Dieu, et qu'il n'a jamais abandonné ceux qui lui font confiance. Amen."},
+ {c:'travail',t:"Pour un travail stable",p:"Ange de Dieu, ce matin je te confie la stabilité de notre travail et de nos revenus. Protège-nous des pertes soudaines et des mauvaises surprises. Donne à chacun dans ma famille un travail digne, qui nourrit le corps et l'âme. Seigneur, sois notre sécurité. Amen."},
+ {c:'maison',t:"La maison, lieu de prière",p:"Ange de Dieu, ce matin je te demande de faire de ma maison un lieu de prière. Que dans un coin, une bougie, une image ou une Bible rappelle que Dieu habite ici. Que nos enfants et nos petits-enfants s'en souviennent toute leur vie. Amen."},
+ {c:'malades',t:"Ceux qui ont perdu courage",p:"Ange de Dieu, quand la maladie dure, le courage s'use. Je te confie {malades}. Rends-leur l'envie de se battre et la joie des petites victoires : un bon repas, une nuit calme, un pas de plus. Seigneur, sois leur force quand ils n'en ont plus. Amen."},
+ {c:'malades',t:"La guérison et l'abandon",p:"Ange de Dieu, je demande la guérison pour {malades}, de tout mon cœur. Et je remets aussi tout entre les mains de Dieu, qui sait mieux que moi ce qui est bon. Donne-moi la confiance d'un enfant qui sait que son Père l'aime. Amen."},
+ {c:'travail',t:"Partager ce que l'on a",p:"Ange de Dieu, ce matin montre-moi quelqu'un avec qui je peux partager, même un peu : un repas, une pièce, un peu de temps. Je crois que ce qui est donné avec amour revient toujours. Bénis ceux qui ont moins que moi. Amen."},
+ {c:'famille',t:"Ceux qui nous ont précédés",p:"Ange de Dieu, ce matin je pense aussi à ceux qui nous ont quittés : {defunts}. Je les confie à la miséricorde de Dieu. Que leur souvenir soit une bénédiction pour notre famille, et que nous nous retrouvions un jour dans la paix du Seigneur. Amen."},
+ {c:'maison',t:"Une maison bâtie sur le roc",p:"Ange de Dieu, ce matin je te demande que ma maison soit bâtie sur le roc. Que les tempêtes de la vie ne la renversent pas. Que la foi, l'amour et le pardon en soient les fondations, pour {famille}. Amen."},
+ {c:'eloignes',t:"Le quarantième matin",p:"Seigneur, voici le quarantième matin. Pendant quarante jours, j'ai prononcé devant toi les noms de ceux que j'aime : {famille}. Je te confie une dernière fois {eloignes}, et tous ceux qui ont besoin de toi. Ange de Dieu, continue de veiller sur eux quand je ne serai pas là. Ce que j'ai semé dans la prière, je le remets entre tes mains. Amen."}
+];
+// Neuvaine au Sacré-Cœur de Jésus : 9 jours, pour l'intention qui ne peut pas attendre ({intention} = ce que le client a écrit)
+const PIO_NOV=[
+ {t:"Jour 1 · La confiance",p:"Cœur Sacré de Jésus, je viens à toi avec cette intention qui ne peut pas attendre : {intention}. Je ne sais pas comment elle se résoudra, mais je sais que tu m'aimes. Je mets toute ma confiance en toi. Amen."},
+ {t:"Jour 2 · L'humilité",p:"Cœur Sacré de Jésus, doux et humble de cœur, apprends-moi à prier avec humilité. Je te présente {intention}, sans exiger, mais avec la confiance d'un enfant. Que ta volonté soit faite. Amen."},
+ {t:"Jour 3 · La miséricorde",p:"Cœur Sacré de Jésus, source de miséricorde, pardonne mes fautes et purifie ma prière. Regarde avec bonté {intention}, et répands ta grâce là où j'en ai le plus besoin. Amen."},
+ {t:"Jour 4 · La patience",p:"Cœur Sacré de Jésus, donne-moi la patience pendant l'attente. Quand rien ne semble bouger, garde-moi fidèle. Je continue de te confier {intention}, jour après jour. Amen."},
+ {t:"Jour 5 · La famille",p:"Cœur Sacré de Jésus, je te consacre ma famille : {famille}. Que ton amour habite notre maison. Et je te confie encore {intention}. Amen."},
+ {t:"Jour 6 · La paix",p:"Cœur Sacré de Jésus, apaise mon cœur inquiet. Que ta paix descende sur moi et sur ceux que j'aime. Je dépose à tes pieds {intention}, et je choisis la paix. Amen."},
+ {t:"Jour 7 · L'abandon",p:"Cœur Sacré de Jésus, je m'abandonne à toi. Je cesse de vouloir tout contrôler. Fais pour {intention} ce que tu sais être le meilleur, au moment que tu choisiras. Amen."},
+ {t:"Jour 8 · La gratitude",p:"Cœur Sacré de Jésus, je te remercie déjà pour la réponse que tu prépares, même si je ne la vois pas encore. Merci de porter avec moi {intention}. Amen."},
+ {t:"Jour 9 · La consécration",p:"Cœur Sacré de Jésus, au terme de cette neuvaine, je te consacre ma vie, ma famille et {intention}. Règne sur mon cœur et sur ma maison. En toi, je mets toute ma confiance. Amen."}
+];
+// État : S.pio = {n:{conjoint,enfants,malades,eloignes,defunts,proches}, set, start, done:[], last, nint, nd:[], nlast} ; accès : S.ent.pio (renvoyé par le serveur aux seuls acheteurs)
+const PIO_URL='';   // page de vente du Carême de Padre Pio (à renseigner) : bouton des non-acheteurs
+const pioOwned=()=>!!(S.ent&&S.ent.pio);
+const pioSplit=v=>String(v||'').split(/\s*(?:,|;|\n|\bet\b|&)\s*/i).map(x=>x.trim()).filter(Boolean).slice(0,12);
+const pioJoin=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
+function pioFill(t){const n=S.pio.n||{},b=a=>`<b class="pionm">${esc(pioJoin(a))}</b>`;
+ const L={conjoint:pioSplit(n.conjoint),enfants:pioSplit(n.enfants),malades:pioSplit(n.malades),eloignes:pioSplit(n.eloignes),defunts:pioSplit(n.defunts)};
+ const fam=[...L.conjoint,...L.enfants,...pioSplit(n.proches)];
+ const F={conjoint:L.conjoint.length?b(L.conjoint):'mon époux ou mon épouse',enfants:L.enfants.length?b(L.enfants):'mes enfants et mes petits-enfants',
+  malades:L.malades.length?b(L.malades):'ceux que j\'aime qui souffrent dans leur corps ou dans leur cœur',eloignes:L.eloignes.length?b(L.eloignes):'ceux que j\'aime qui se sont éloignés de toi',
+  defunts:L.defunts.length?b(L.defunts):'mes chers défunts',famille:fam.length?b(fam):'toute ma famille',moi:esc(first()),intention:S.pio.nint?`<b class="pionm">${esc(S.pio.nint)}</b>`:'mon intention'};
+ return esc(t).replace(/\{(\w+)\}/g,(m,k)=>F[k]!==undefined?F[k]:m)}
+const pioDone=()=>S.pio.done.length,pioNext=()=>Math.min(40,pioDone()+1);
+const pioAvail=n=>n<=pioDone()||(n===pioDone()+1&&n<=40&&S.pio.last!==TODAY);
+const novDone=()=>S.pio.nd.length,novAvail=n=>n<=novDone()||(n===novDone()+1&&n<=9&&!!S.pio.nint&&S.pio.nlast!==TODAY);
+const pioCover=()=>`<span class="cv" style="background-image:url(img/pio.jpg)">${pioOwned()?(pioDone()?`<span class="bar"><i style="width:${pioDone()/40*100}%"></i></span>`:''):`<span class="seal">${ic('lock')}</span>`}</span>`;
+function pioHomeCard(){if(!pioOwned())return '';const d=pioDone(),n=pioNext(),ok=pioAvail(n)&&d<40;
+ return `<button class="mc d21row piorow" data-a="tab" data-t="pio"><span class="cv" style="background-image:url(img/pio.jpg)"></span><span class="grow"><span class="eyebrow">Le Carême de Padre Pio</span>
+  <span class="t">${d>=40?'40 matins accomplis 🙏':!S.pio.set?'Inscrivez les prénoms de vos proches':ok?`Prière du matin · Jour ${n}`:`Jour ${d} prié ✓`}</span>
+  <span class="s">${d>=40?'Relisez vos prières quand vous le souhaitez.':ok||!S.pio.set?'Un ange gardien pour chacun de ceux que vous aimez.':`La prochaine prière s'ouvre dans ${pdLeft()}`}</span></span><span class="chev">${ic('chev')}</span></button>`}
+function pioLibCard(){return pcard('data-a="tab" data-t="pio"',pioCover(),'Le Carême de Padre Pio',pioOwned()?(pioDone()>=40?'40 matins accomplis':pioDone()?`${pioDone()} sur 40 matins`:'40 matins pour votre famille'):'Offre spéciale · 40 matins',pioOwned()?`${ic('pray')} ${pioDone()?'Continuer':'Commencer'}`:`${ic('lock')} Découvrir`,'',pioOwned()?'':'dim')}
+function vPio(){
+ if(!pioOwned())return `${back('lib')}
+  <section class="thero" style="background-image:url(img/pio-hero.jpg)"><div class="thero-in"><span class="tbadge">${ic('lock')}Offre spéciale</span>
+   <h1>Le Carême de Padre Pio</h1><span class="tsub">40 matins pour confier chacun de vos proches à son ange gardien.</span></div></section>
+  <div class="panel"><p>Ce programme est réservé aux personnes qui l'ont ajouté à leur commande.</p><p class="small soft">Vous l'avez acheté et il ne s'ouvre pas ? Utilisez la même adresse e-mail que pour votre achat, ou écrivez-nous : <a href="mailto:${SUPPORT}" style="color:var(--accent)">${SUPPORT}</a></p>
+  ${PIO_URL?`<a class="btn gold" href="${PIO_URL}" target="_blank" rel="noopener" data-a="piobuy">${ic('spark')} Découvrir l'offre</a>`:''}</div>`;
+ if(!S.pio.set)return vPioNames();
+ const d=pioDone(),n=pioNext(),end=d>=40,lockTxt=m=>m===d+1&&S.pio.last===TODAY?`S'ouvre dans ${pdLeft()}`:'Verrouillé';
+ return `${back('lib')}
+ <section class="thero" style="background-image:url(img/pio-hero.jpg)"><div class="thero-in"><span class="tbadge">${ic('pray')}40 matins · votre famille</span>
+  <h1>Le Carême de Padre Pio</h1><span class="tsub">Chaque matin, une prière à l'ange gardien, avec les prénoms de ceux que vous aimez.</span>
+  <div class="tprog"><span class="bar"><i style="width:${d/40*100}%"></i></span><b>${d}/40</b></div>
+  ${end?`<button class="btn gold" data-a="piolivre">${ic('book')} Mon livre de prières de famille</button>`
+   :pioAvail(n)?`<button class="btn gold" data-a="pioday" data-n="${n}">${ic('pray')} Prier le matin ${n}</button>`
+   :`<div class="d21wait">✓ Matin ${d} prié aujourd'hui · Le matin ${n} s'ouvre dans <b>${pdLeft()}</b></div>`}
+ </div></section>
+ <p class="tquote">« Priez, espérez et ne vous inquiétez pas. »<br><span class="small soft">Saint Padre Pio</span></p>
+ <div class="piotools">
+  <button class="mc" data-a="tab" data-t="pionov">${tile('spark')}<span class="grow"><span class="eyebrow">Neuvaine · 9 jours</span><span class="t">Au Sacré-Cœur de Jésus</span><span class="s">${novDone()>=9?'Neuvaine accomplie ✓':S.pio.nint?`${novDone()} sur 9 jours`:"Pour l'intention qui ne peut pas attendre"}</span></span><span class="chev">${ic('chev')}</span></button>
+  <button class="mc" data-a="piolivre">${tile('book')}<span class="grow"><span class="eyebrow">À imprimer</span><span class="t">Mon livre de prières de famille</span><span class="s">Les prénoms de vos proches et vos 40 prières, à garder près de vous.</span></span><span class="chev">${ic('chev')}</span></button>
+  <button class="mc" data-a="tab" data-t="pionames">${tile('user')}<span class="grow"><span class="t">Les prénoms de mes proches</span><span class="s">Ajouter ou modifier un prénom</span></span><span class="chev">${ic('chev')}</span></button>
+ </div>
+ <div class="tsec"><span class="eyebrow">Vos 40 matins</span><h2>Une intention chaque matin</h2></div>
+ <div class="d21wk">${PIO_DAYS.map((x,i)=>{const m=i+1,st=S.pio.done.includes(m)?'ok':pioAvail(m)?'now':'lock',c=PIO_CATS[x.c];
+  return `<button class="d21day ${st}" data-a="${st==='lock'?'piolock':'pioday'}" data-n="${m}"><span class="d21num">${st==='ok'?ic('check'):st==='lock'?ic('lock'):m}</span><span class="grow"><span class="t">Matin ${m} · ${esc(x.t)}</span><span class="s">${c[0]} ${esc(c[1])} · ${st==='ok'?'Prié ✓':st==='now'?'Disponible ce matin':lockTxt(m)}</span></span></button>`}).join('')}</div>`}
+function vPioNames(){const n=S.pio.n||{},f=(k,lab,ph)=>`<label class="field" for="pn_${k}">${lab}<span class="inp">${ic('user')}<input id="pn_${k}" type="text" autocomplete="off" placeholder="${ph}" value="${esc(n[k]||'')}"></span></label>`;
+ return `${back('lib')}<div class="brand"><span class="eyebrow">Le Carême de Padre Pio</span><h1>Les prénoms de vos proches</h1><span class="rule"></span></div>
+ <p class="soft center" style="font-size:16px;line-height:1.55">Chaque matin, votre prière portera leurs prénoms. Écrivez-les une seule fois.<br><span class="small">Séparez les prénoms par une virgule. Laissez vide ce qui ne vous concerne pas.</span></p>
+ <div class="panel pionames">
+  ${f('conjoint','Votre époux ou épouse','Ex. : Jean')}
+  ${f('enfants','Vos enfants et petits-enfants','Ex. : Marie, Paul, Léa')}
+  ${f('proches','Autres proches (parents, frères et sœurs, amis)','Ex. : maman, Pierre')}
+  ${f('malades','Ceux qui sont malades','Ex. : tante Claire')}
+  ${f('eloignes','Ceux qui se sont éloignés de Dieu','Ex. : Thomas')}
+  ${f('defunts','Vos chers défunts','Ex. : papa, grand-mère Rose')}
+  <button class="btn gold" data-a="piosave">${ic('check')} Enregistrer et commencer</button></div>`}
+function vPioDay(){const n=V.pn,x=PIO_DAYS[n-1],c=PIO_CATS[x.c],done=S.pio.done.includes(n);
+ return `<button class="back" data-a="tab" data-t="pio">${ic('chev')}40 matins</button>
+ <div class="brand"><span class="eyebrow">Matin ${n} sur 40 · ${c[0]} ${esc(c[1])}</span><h1>${esc(x.t)}</h1><span class="rule"></span></div>
+ <section class="ivory pioprayer"><p>${pioFill(x.p)}</p></section>
+ <div class="d21sec"><span class="eyebrow">🕯️ Pour bien prier ce matin</span><p>Allumez une bougie si vous le pouvez, faites le signe de croix, puis lisez cette prière lentement, à voix haute. Arrêtez-vous un instant sur chaque prénom.</p></div>
+ ${done?`<div class="d21wait">✓ Matin ${n} prié</div>`:`<button class="btn gold" data-a="piodone" data-n="${n}">${ic('check')} J'ai prié ce matin</button>`}`}
+function vPioNov(){const d=novDone(),n=Math.min(9,d+1);
+ if(!S.pio.nint)return `<button class="back" data-a="tab" data-t="pio">${ic('chev')}Carême de Padre Pio</button>
+  <div class="brand"><span class="eyebrow">Neuvaine · 9 jours</span><h1>Au Sacré-Cœur de Jésus</h1><span class="rule"></span></div>
+  <p class="soft center" style="font-size:16px;line-height:1.55">Pendant neuf jours, vous confierez au Sacré-Cœur une intention qui ne peut pas attendre. Écrivez-la en quelques mots.</p>
+  <div class="panel"><label class="field" for="pnint">Mon intention<span class="inp">${ic('pen')}<input id="pnint" type="text" maxlength="120" placeholder="Ex. : la guérison de ma sœur"></span></label>
+  <button class="btn gold" data-a="pionint">${ic('play')} Commencer la neuvaine</button></div>`;
+ return `<button class="back" data-a="tab" data-t="pio">${ic('chev')}Carême de Padre Pio</button>
+ <div class="brand"><span class="eyebrow">Neuvaine · ${d>=9?'accomplie ✓':`jour ${n} sur 9`}</span><h1>Au Sacré-Cœur de Jésus</h1><span class="rule"></span></div>
+ <p class="soft center">Votre intention : <b>${esc(S.pio.nint)}</b></p>
+ <div class="d21wk">${PIO_NOV.map((x,i)=>{const m=i+1,st=S.pio.nd.includes(m)?'ok':novAvail(m)?'now':'lock';
+  return `<div class="d21day ${st}" style="display:block"><span class="t"><b>${esc(x.t)}</b> · ${st==='ok'?'Prié ✓':st==='now'?'Aujourd\'hui':m===d+1&&S.pio.nlast===TODAY?`S'ouvre dans ${pdLeft()}`:'Verrouillé'}</span>
+  ${st!=='lock'?`<p class="pionov">${pioFill(x.p)}</p>${st==='now'?`<button class="btn gold" data-a="pionovdone" data-n="${m}">${ic('check')} J'ai prié le jour ${m}</button>`:''}`:''}</div>`}).join('')}</div>`}
+function pioLivre(){const n=S.pio.n||{},rows=[['Mon époux ou épouse',n.conjoint],['Mes enfants et petits-enfants',n.enfants],['Mes proches',n.proches],['Ceux qui sont malades',n.malades],['Ceux qui se sont éloignés de Dieu',n.eloignes],['Mes chers défunts',n.defunts]].filter(r=>pioSplit(r[1]).length);
+ const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mon livre de prières de famille</title>
+ <style>body{font-family:Georgia,serif;color:#1c1c1c;max-width:680px;margin:0 auto;padding:28px 22px;line-height:1.6}h1{text-align:center;font-weight:normal;font-size:30px;margin:0}h2{font-weight:normal;font-size:21px;margin:26px 0 6px;color:#6b4a12;border-bottom:1px solid #d9c08a;padding-bottom:4px}
+ .sub{text-align:center;color:#6b4a12;font-style:italic}.nm{margin:4px 0}.p{margin:8px 0 14px;page-break-inside:avoid}.p b{color:#6b1f2a}.t{font-weight:bold}.btn{display:block;margin:18px auto;padding:12px 22px;font-size:17px;background:#b98f3c;color:#fff;border:0;border-radius:10px}@media print{.btn{display:none}}</style></head><body>
+ <h1>Mon livre de prières de famille</h1><p class="sub">Le Carême de Padre Pio · ${esc(first())}</p><button class="btn" onclick="window.print()">Imprimer ou enregistrer en PDF</button>
+ <h2>Ceux que je confie à Dieu</h2>${rows.map(r=>`<p class="nm"><span class="t">${esc(r[0])} :</span> ${esc(pioJoin(pioSplit(r[1])))}</p>`).join('')||'<p>(aucun prénom inscrit)</p>'}
+ <h2>Mes 40 prières du matin</h2>${PIO_DAYS.map((x,i)=>`<div class="p"><span class="t">${i+1}. ${esc(x.t)}</span><br>${pioFill(x.p)}</div>`).join('')}
+ <h2>Neuvaine au Sacré-Cœur de Jésus</h2>${PIO_NOV.map(x=>`<div class="p"><span class="t">${esc(x.t)}</span><br>${pioFill(x.p)}</div>`).join('')}
+ <p class="sub" style="margin-top:28px">« Priez, espérez et ne vous inquiétez pas. » — Saint Padre Pio</p></body></html>`;
+ const w=window.open('','_blank');if(!w){toast('Autorisez l\'ouverture de la page pour imprimer votre livre.');return}w.document.open();w.document.write(html);w.document.close();track('pio',{ev:'livre'})}
+
 function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.includes(j)),x=SA[nx<0?0:nx];
  return `<div class="topbar"><span class="mark">${ic('crown')}<span class="wordmark">Temps d'Abondance</span></span><button class="avatar" data-a="menu" aria-label="Mon compte">${esc(first()[0].toUpperCase())}</button></div>
  <h1 class="welcome">Bienvenue, <em>${esc(first())}</em>,<br>dans votre Royaume Sacré</h1>
@@ -1105,6 +1253,7 @@ function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.in
    <span class="s">${nx<0?"Une nouvelle prière s'ouvre demain.":S.gift?"Ouverte pour vous aujourd'hui.":'Lisez-la pour débloquer de nouvelles leçons.'}</span></span>
   <span class="access">Ouvrir la prière ${ic('arrow')}</span></button>
  ${pdCard()}
+ ${pioHomeCard()}
  <button class="mc d21row" data-a="tab" data-t="defi">${dfCover()}<span class="grow"><span class="eyebrow">Défi de 21 jours</span><span class="t">${dfDone()>=21?'Défi accompli 👑':!S.df.start?'21 Jours de Renouveau':dfAvail(dfNext())?`Le Jour ${dfNext()} vous attend`:`Jour ${dfDone()} accompli ✓`}</span><span class="s">${dfDone()>=21?'Votre certificat vous attend.':!S.df.start?'Un pas avec Dieu chaque jour. Commencez aujourd\'hui.':dfAvail(dfNext())?esc(DF[dfNext()-1].t):`Prochain jour dans ${pdLeft()}`}</span><span class="d21mini"><i style="width:${dfDone()/21*100}%"></i></span></span><span class="chev">${ic('chev')}</span></button>
  ${mc('data-a="tab" data-t="lib"',tile('book'),'Mes programmes','Accédez à ce qui est déjà débloqué pour vous.','gold')}
  ${LOCKS.map((l,i)=>`<button class="mc lockrow" data-a="lockgo" data-i="${i}">${l.tag?`<span class="tag">${esc(l.tag)}</span>`:''}${tile('lock')}<span class="grow"><span class="eyebrow">${esc(l.eb)}</span><span class="t">${esc(l.t)}</span><span class="s">${esc(l.s)}</span></span><span class="chev">${ic('lock')}</span></button>`).join('')}
@@ -1116,12 +1265,12 @@ const rail=(title,cards)=>`<div class="railhead"><h2>${title}</h2>${cards.length
 const pcard=(attrs,cover,title,meta,cta,cls='',cc='')=>`<button class="pc ${cls}" ${attrs}>${cover}<h3>${esc(title)}</h3><span class="small soft">${esc(meta)}</span><span class="access ${cls==='off'?'dim':''} ${cc}">${cta}</span></button>`;
 function vLib(){
  const card=o=>pcard(`data-a="offer" data-id="${o.id}"`,`<span class="cv" ${o.img?`style="background-image:url(${o.img})"`:''}>${o.img?'':ic('spark')}</span>`,o.t,o.s,`Découvrir ${ic('spark')}`,'','prem');
- const progs=offersLeft().filter(o=>o.top).map(card).concat(P.map(p=>!has(p)
+ const progs=(pioOwned()?[pioLibCard()]:[]).concat(offersLeft().filter(o=>o.top).map(card)).concat(P.map(p=>!has(p)
   ?pcard('data-a="sa"',`<span class="cv typo">${ic('lock')}<b>Leçons à débloquer</b><small>Verrouillé</small></span>`,'Leçons à débloquer','Lisez la Prière de Saint Antoine','Débloquer')
   :p.upd?pcard(`data-a="upd" data-id="${p.id}"`,`<span class="cv tease" style="background-image:url(${p.img})"><span class="badge">Mise à jour</span><span class="seal">${ic('lock')}</span></span>`,p.t,`Disponible le ${p.upd}`,`${ic('lock')} ${p.upd}`,'','dim')
   :pcard(`data-a="open" data-id="${p.id}"`,`<span class="cv ${p.hook&&!p.banner?'hooked':''}" style="background-image:url(${p.img})">${p.hook&&!p.banner?`<span class="badge">${esc(p.tag)}</span><span class="cvh"><b>${esc(p.t)}</b><small>${esc(p.hook)}</small></span>`:''}${p.gift?`<span class="badge">${V.fresh?'Débloqué':'Cadeau offert'}</span>`:''}${ld(p.id)?`<span class="bar"><i style="width:${ld(p.id)/p.l.length*100}%"></i></span>`:''}</span>`,
     p.t,ld(p.id)===p.l.length?'Terminé':ld(p.id)?`${ld(p.id)} sur ${p.l.length} vidéos vues`:`${p.l.length} vidéos`,`${ic('play')} ${ld(p.id)&&ld(p.id)<p.l.length?'Continuer':'Regarder'}`,p.gift&&V.fresh?'fresh':'')))
-  .concat([pcard('data-a="later"',`<span class="cv tease" style="background-image:url(${SOON.img})"><span class="badge">Bientôt</span><span class="seal">${ic('lock')}</span></span>`,SOON.t,SOON.s,`${ic('lock')} Bientôt`,'','dim')]);
+  .concat(pioOwned()?[]:[pioLibCard()]).concat([pcard('data-a="later"',`<span class="cv tease" style="background-image:url(${SOON.img})"><span class="badge">Bientôt</span><span class="seal">${ic('lock')}</span></span>`,SOON.t,SOON.s,`${ic('lock')} Bientôt`,'','dim')]);
  const open=saOpen(),wait=i=>{const n=i-open+1;return n<=1?'Demain':`Dans ${n} jours`};
  const pray=SA.map((x,i)=>i<open
   ?pcard(`data-a="sacard" data-i="${i}"`,`<span class="cv" style="background-image:url(${x.img})">${S.saRead.includes(i)?'<span class="badge">Lue ✓</span>':''}</span>`,x.t,S.saRead.includes(i)?'Lue':'À lire','Lire')
@@ -1436,9 +1585,9 @@ function render(){S.df=S.df||{start:'',done:[],last:'',notes:{}};
  D=DAILY[pdIdx()];
  const app=$('#app');if(!S.user||(API_URL&&!S.tok&&!V.offline)){app.innerHTML=vLogin();logView.last=null;return}
  logView();
- const views={defi:vDefi,defiday:vDefiDay,deficert:vDefiCert,home:vHome,lib:vLib,prog:vProg,pray:vPray,sa:vSA,journal:vJournal,theme:vTheme,shop:vShop,offer:vOffer,script:vScript,guide:vGuide,refund:vRefund,num:vNum,focus:vFocus};
+ const views={pio:vPio,pioday:vPioDay,pionames:vPioNames,pionov:vPioNov,defi:vDefi,defiday:vDefiDay,deficert:vDefiCert,home:vHome,lib:vLib,prog:vProg,pray:vPray,sa:vSA,journal:vJournal,theme:vTheme,shop:vShop,offer:vOffer,script:vScript,guide:vGuide,refund:vRefund,num:vNum,focus:vFocus};
  const tabs=[['home','Accueil','home'],['lib','Programmes','book'],['shop','Bonus','gift'],['guide','Père Michel','chat'],['refund','Rembourser','card']];
- const cur={defi:'lib',defiday:'lib',deficert:'lib',pray:'home',prog:'lib',sa:V.saBack==='pray'?'home':V.saBack,journal:'home',theme:'shop',offer:V.offBack,script:'shop',num:'lib',focus:'lib'}[V.tab]||V.tab;
+ const cur={pio:'lib',pioday:'lib',pionames:'lib',pionov:'lib',defi:'lib',defiday:'lib',deficert:'lib',pray:'home',prog:'lib',sa:V.saBack==='pray'?'home':V.saBack,journal:'home',theme:'shop',offer:V.offBack,script:'shop',num:'lib',focus:'lib'}[V.tab]||V.tab;
  const enter=render.last!==V.tab;render.last=V.tab;
  app.innerHTML=`<main class="gut ${V.tab==='guide'?'chat':''} ${enter?'enter':''}" id="view">${views[V.tab]()}</main>
   <nav class="tabs" aria-label="Navigation">${tabs.map(t=>`<button data-a="tab" data-t="${t[0]}" ${cur===t[0]?'aria-current="page"':''}>${ic(t[2])}<span>${t[1]}</span></button>`).join('')}</nav>
@@ -1468,7 +1617,7 @@ function applyHash(){const h=location.hash.slice(1);if(!S.user||!h)return;
  if(pm||h==='message')V.day=false;
  if(pm){const p=P.find(x=>x.id===pm[1]);if(p&&has(p)&&!p.upd){openProg(p.id);const n=Math.min(+pm[2],p.l.length)-1;if(p.vt){V.pop=n;V.cur=n;setTimeout(()=>$('#pl'+n)?.scrollIntoView({block:'start'}),300)}else V.cur=n}else if(p&&!has(p))openSA();track('lien_email',{h});history.replaceState(null,'',location.pathname);return}
  if(h==='message'){V.tab='home';track('lien_email',{h});history.replaceState(null,'',location.pathname);setTimeout(()=>{if(!pdDone()){$('#pdpop')?.remove();pdReveal();render()}},900);return}
- if(h==='saint-antoine')openSA();else{const t={priere:'pray',programmes:'lib',bonus:'shop',guide:'guide',nombres:'num',focus:'focus',remboursement:'refund',defi:'defi','21-jours':'defi'}[h];if(t)V.tab=t}}
+ if(h==='saint-antoine')openSA();else{const t={priere:'pray',programmes:'lib',bonus:'shop',guide:'guide',nombres:'num',focus:'focus',remboursement:'refund',defi:'defi','21-jours':'defi','padre-pio':'pio'}[h];if(t)V.tab=t}}
 
 const GUIDE_RULES=`Tu es l'assistant virtuel du ${PERE}, dans l'application Temps d'Abondance (prières et vidéos de spiritualité chrétienne). Tu écris comme dans une messagerie : messages courts, chaleureux, simples, 60 mots maximum, sans titres ni listes.
 Tu es un assistant automatique : tu n'es ni un prêtre ni une personne. Ne prétends jamais être le ${PERE} lui-même ni un être humain, et si on te demande qui tu es, dis-le clairement. Tu ne donnes pas de sacrements, d'absolution ni de direction spirituelle personnelle.
@@ -1503,6 +1652,15 @@ document.addEventListener('click',e=>{
  if(a==='tab'){stopPlay();if(b.dataset.t!=='lib')V.fresh=false;V.tab=b.dataset.t;V.menu=false;V.rform=false}
  else if(a==='menu')V.menu=true;
  else if(a==='menuclose')V.menu=false;
+ else if(a==='pioday'){const n=+b.dataset.n;if(!pioAvail(n))return;V.pn=n;V.tab='pioday'}
+ else if(a==='piolock'){toast(+b.dataset.n===pioDone()+1?`Cette prière s'ouvre demain matin.`:'Priez les matins dans l\'ordre, un par jour.');return}
+ else if(a==='piodone'){const n=+b.dataset.n;if(!S.pio.done.includes(n)){S.pio.done.push(n);S.pio.last=TODAY;if(!S.pio.start)S.pio.start=TODAY;save();track('pio',{jour:n})}
+  V.tab='pio';render();$('#view').scrollTop=0;toast(n>=40?'🙏 40 matins accomplis. Que Dieu bénisse votre famille.':`🙏 Matin ${n} prié. À demain matin !`);return}
+ else if(a==='piosave'){const n={};['conjoint','enfants','proches','malades','eloignes','defunts'].forEach(k=>n[k]=($('#pn_'+k)||{}).value?.trim().slice(0,300)||'');
+  S.pio.n=n;S.pio.set=true;save();track('pio',{ev:'prenoms',nb:Object.values(n).filter(Boolean).length});V.tab='pio'}
+ else if(a==='pionint'){const t=($('#pnint')||{}).value?.trim()||'';if(t.length<3){toast('Écrivez votre intention en quelques mots.');return}S.pio.nint=t.slice(0,120);save();track('pio',{ev:'neuvaine'})}
+ else if(a==='pionovdone'){const n=+b.dataset.n;if(!novAvail(n))return;if(!S.pio.nd.includes(n)){S.pio.nd.push(n);S.pio.nlast=TODAY;save();track('pio',{neuvaine:n})}toast(n>=9?'🙏 Neuvaine accomplie.':`🙏 Jour ${n} prié. À demain !`)}
+ else if(a==='piolivre'){pioLivre();return}
  else if(a==='dfstart'){if(!S.df.start)S.df.start=TODAY;save();V.dn=1;V.tab='defiday';track('defi',{ev:'debut'})}
  else if(a==='dfday'){const n=+b.dataset.n;if(!dfAvail(n))return;V.dn=n;V.tab='defiday'}
  else if(a==='dflock'){toast(S.df.last===TODAY&&+b.dataset.n===dfDone()+1?`Ce jour s'ouvre dans ${pdLeft()} ✦`:'Avancez un jour à la fois ✦');return}
@@ -1611,7 +1769,7 @@ addEventListener('hashchange',()=>{applyHash();render()});
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&!(S.user&&S.tok)){L.mail=em;track('lien_email',{});
    if(API_URL){L.s='mail';setTimeout(()=>emailEnter(null,m=>{L.err=m;L.busy=false;render()}),60)}}}}
 // compte toujours actif ? (remboursement / contestation → accès fermé)
-if(API_URL&&S.tok)authApi('me',{tok:S.tok}).then(r=>{if((r.status===200&&r.j.blocked)||r.status===401){track('logout_auto',{raison:r.j.blocked?'bloque':'session'});
+if(API_URL&&S.tok)authApi('me',{tok:S.tok}).then(r=>{if(r.status===200&&r.j.ok&&r.j.ent){const was=JSON.stringify(S.ent||{});S.ent=r.j.ent;save();if(JSON.stringify(S.ent)!==was)render()}if((r.status===200&&r.j.blocked)||r.status===401){track('logout_auto',{raison:r.j.blocked?'bloque':'session'});
  S.tok=null;S.user=null;save();L.s='mail';L.err=r.j.error||'Session expirée, reconnectez-vous.';V=fresh();render()}});
 applyHash();render();
 </script>

@@ -92,6 +92,7 @@ const TYPE_RE = /^[a-z_]{2,40}$/;
 // Variables Railway : KASHPAY_WEBHOOK_SECRET (clé de signature copiée dans KashPay → Intégrations → Webhooks)
 //                     ACCESS_MODE = open (défaut : tout le monde peut créer un compte) | buyers (seulement les acheteurs)
 const KP_SECRET = process.env.KASHPAY_WEBHOOK_SECRET || '';
+const KP_SECRET_PIO = process.env.KASHPAY_WEBHOOK_SECRET_PIO || '';   // webhook de l'upsell « Le Carême de Padre Pio » (son propre secret)
 const ACCESS_MODE = process.env.ACCESS_MODE === 'buyers' ? 'buyers' : 'open';
 const PAID_EV = new Set(['order.paid', 'subscription.created', 'subscription.renewed', 'manual.grant']);
 // KASHPAY_PRODUCT (facultatif) : mots du nom ou de l'id du produit/offre, séparés par des virgules (« !mot » = exclure). Si la même compte KashPay vend
@@ -112,31 +113,38 @@ function readRaw(req, max = 256 * 1024) {
     req.on('end', () => ok(Buffer.concat(chunks))); req.on('error', ko); });
 }
 const tsOrNull = v => { const d = new Date(v); return v && !isNaN(d) ? d.toISOString() : null; };
-async function savePurchase(ev, ip) {
+async function savePurchase(ev, ip, product = 'main') {
   const d = ev.data || {}, c = d.customer || {}, pd = d.payment_details || {};
   const r = await pool.query(`insert into purchases (event, kp_id, status, email, name, phone, amount, net_amount, currency, offers, payment_id, card_holder,
-      paid_at, refunded_at, chargeback_at, event_at, tracking, raw, ip)
-    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) on conflict (event, kp_id) do nothing returning id`,
+      paid_at, refunded_at, chargeback_at, event_at, tracking, raw, ip, product)
+    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) on conflict (event, kp_id) do nothing returning id`,
     [str(ev.event, 60), str(d.id, 100), str(d.status, 40), c.email ? String(c.email).trim().toLowerCase().slice(0, 200) : null, str(c.name, 200), str(c.phone, 40),
      Number.isFinite(+d.amount) ? Math.round(+d.amount) : null, Number.isFinite(+d.net_amount) ? Math.round(+d.net_amount) : null, str(d.currency, 10),
      JSON.stringify(Array.isArray(d.offers) ? d.offers : []), str(pd.id, 100), str(pd.card_holder_name, 200),
-     tsOrNull(d.paid_at), tsOrNull(d.refunded_at), tsOrNull(d.chargeback_at), tsOrNull(ev.created_at), JSON.stringify(d.tracking || {}), JSON.stringify(ev), ip]);
+     tsOrNull(d.paid_at), tsOrNull(d.refunded_at), tsOrNull(d.chargeback_at), tsOrNull(ev.created_at), JSON.stringify(d.tracking || {}), JSON.stringify(ev), ip, product === 'pio' ? 'pio' : 'main']);
   return r.rowCount > 0;
 }
-async function kashpayWebhook(req, res) {
-  const { ip } = clientIp(req);
-  if (!KP_SECRET) { console.error('Webhook KashPay reçu mais KASHPAY_WEBHOOK_SECRET manque'); return send(res, 503, { error: 'secret manquant' }); }
+async function kashpayWebhook(req, res, product = 'main') {
+  const { ip } = clientIp(req), SECRET = product === 'pio' ? KP_SECRET_PIO : KP_SECRET;
+  if (!SECRET) { console.error('Webhook KashPay reçu mais', product === 'pio' ? 'KASHPAY_WEBHOOK_SECRET_PIO' : 'KASHPAY_WEBHOOK_SECRET', 'manque'); return send(res, 503, { error: 'secret manquant' }); }
   let raw; try { raw = await readRaw(req); } catch (e) { return send(res, 413, { error: 'trop gros' }); }
-  const sig = String(req.headers['x-kashpay-signature'] || ''), exp = 'sha256=' + crypto.createHmac('sha256', KP_SECRET).update(raw).digest('hex');
+  const sig = String(req.headers['x-kashpay-signature'] || ''), exp = 'sha256=' + crypto.createHmac('sha256', SECRET).update(raw).digest('hex');
   const a = Buffer.from(sig), b = Buffer.from(exp);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { console.warn('Webhook KashPay : signature invalide depuis', ip); return send(res, 401, { error: 'signature invalide' }); }
   let ev; try { ev = JSON.parse(raw.toString('utf8')); } catch (e) { return send(res, 400, { error: 'JSON invalide' }); }
-  try { if (!(await kpMine(ev))) { console.log('Webhook KashPay', ev.event, (ev.data || {}).id, 'ignoré : autre produit');
+  try { if (product === 'main' && !(await kpMine(ev))) { console.log('Webhook KashPay', ev.event, (ev.data || {}).id, 'ignoré : autre produit');
       lastWebhook = { at: new Date().toISOString(), event: ev.event, fresh: false, ignored: true }; return send(res, 200, { ok: true, ignored: 'autre produit' }); }
-    const fresh = await savePurchase(ev, ip); lastWebhook = { at: new Date().toISOString(), event: ev.event, fresh };
-    console.log('Webhook KashPay', ev.event, (ev.data || {}).id, fresh ? 'enregistré' : 'déjà reçu'); }
+    const fresh = await savePurchase(ev, ip, product); lastWebhook = { at: new Date().toISOString(), event: ev.event, fresh, product };
+    console.log('Webhook KashPay', product, ev.event, (ev.data || {}).id, fresh ? 'enregistré' : 'déjà reçu'); }
   catch (e) { console.error('purchase', e.message); return send(res, 500, { error: 'base' }); }   // KashPay renverra
   send(res, 200, { received: true });
+}
+// Droits aux contenus en plus (upsells) : pio = au moins une commande « pio » payée et non remboursée / contestée
+async function entOf(email) {
+  if (!email) return { pio: false };
+  const r = await pool.query("select event, kp_id from purchases where email = $1 and product = 'pio' order by received_at, id", [email]);
+  const o = new Map(); for (const p of r.rows) { const st = PAID_EV.has(p.event) ? 'paid' : (p.event === 'order.refunded' || p.event === 'order.chargeback') ? 'off' : null; if (st) o.set(p.kp_id, st); }
+  return { pio: [...o.values()].includes('paid') };
 }
 // accès d'un e-mail : payé (au moins une commande payée non remboursée), bloqué (tout remboursé / contesté)
 // Pays bloqués (variable Railway BLOCK_COUNTRIES, ex. « BR ») : IP de ce pays ou achat venant de ce pays → pas d'accès.
@@ -401,7 +409,7 @@ async function authRoute(req, res, url) {
       await pool.query('update users set last_login_at = now() where id = $1', [u.id]);
       await serverEvent(req, 'login_email', email, u.id, { consent: str(b.consent, 40) }, { ...b, name: u.name });
     }
-    return R(200, { tok: userTok(u.id), ...pub(u) });
+    return R(200, { tok: userTok(u.id), ...pub(u), ent: await entOf(email) });
   }
   if (url.pathname === '/api/auth/register') {
     if (limited('reg:' + ip, 10, 3600e3)) return R(429, { error: 'Trop de tentatives. Réessayez dans une heure.' });
@@ -428,13 +436,13 @@ async function authRoute(req, res, url) {
     if (acc.blocked) { await serverEvent(req, 'access_denied', email, u.id, { raison: acc.reason, etape: 'connexion' }, b); return R(403, { error: BLOCK_MSG(acc.reason), blocked: true }); }
     await pool.query('update users set last_login_at = now() where id = $1', [u.id]);
     await serverEvent(req, 'login_ok', email, u.id, { temporaire: u.pass_by === 'admin' }, { ...b, name: u.name });
-    return R(200, { tok: userTok(u.id), ...pub(u), temp: u.pass_by === 'admin' });
+    return R(200, { tok: userTok(u.id), ...pub(u), temp: u.pass_by === 'admin', ent: await entOf(u.email) });
   }
   if (url.pathname === '/api/auth/me') {          // à l'ouverture de l'app : le compte est-il toujours actif ?
     const uid = tokUid(b.tok); if (!uid) return R(401, { error: 'Session expirée.' });
     const u = await userById(uid); if (!u) return R(401, { error: 'Compte introuvable.' });
     const acc = await accessOf(u.email); if (acc.blocked) return R(200, { ok: false, blocked: true, error: BLOCK_MSG(acc.reason) });
-    return R(200, { ok: true });
+    return R(200, { ok: true, ent: await entOf(u.email) });
   }
   if (url.pathname === '/api/auth/forgot') {        // envoie un lien de réinitialisation par e-mail (réponse identique que le compte existe ou non)
     if (limited('fg:' + ip, 6, 3600e3) || limited('fgm:' + email, 3, 3600e3)) return R(429, { error: 'Trop de demandes. Réessayez dans une heure.' });
@@ -535,8 +543,8 @@ async function adminGet(req, res, url) {
       // tout ce que ce client a fait, y compris avant de se connecter sur ses appareils
       const r = await pool.query('select * from events where email = $1 or (device = any($2) and (email is null or email = $1)) order by created_at asc, id asc limit 20000', [email, devs]);
       const a = await pool.query('select id, email, name, pass_by, pass_changed_at, created_at, created_ip, created_country, created_ua, created_device, last_login_at from users where email = $1', [email]);
-      const pu = await pool.query('select id, received_at, event, kp_id, status, email, name, phone, amount, net_amount, currency, offers, payment_id, card_holder, paid_at, refunded_at, chargeback_at, event_at, tracking from purchases where email = $1 order by received_at, id', [email]);
-      return send(res, 200, { email, devices: devs, events: r.rows, account: a.rows[0] || null, purchases: pu.rows, access: await accessOf(email) });
+      const pu = await pool.query('select id, received_at, event, kp_id, product, status, email, name, phone, amount, net_amount, currency, offers, payment_id, card_holder, paid_at, refunded_at, chargeback_at, event_at, tracking from purchases where email = $1 order by received_at, id', [email]);
+      return send(res, 200, { email, devices: devs, events: r.rows, account: a.rows[0] || null, purchases: pu.rows, access: await accessOf(email), ent: await entOf(email) });
     }
     if (url.pathname === '/api/admin/sales') {
       const r = await pool.query(`select p.id, p.received_at, p.event, p.kp_id, p.status, p.email, p.name, p.amount, p.currency, p.offers, p.paid_at, p.tracking,
@@ -580,6 +588,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/auth/') && req.method === 'POST') return await authRoute(req, res, url);
     if (url.pathname === '/api/webhooks/kashpay' && req.method === 'POST') return await kashpayWebhook(req, res);
+    if (url.pathname === '/api/webhooks/kashpay-pio' && req.method === 'POST') return await kashpayWebhook(req, res, 'pio');
     if (url.pathname === '/api/admin/block' && req.method === 'POST') {      // bloquer / débloquer l'accès d'un client à la main
       if (!okToken(req)) return send(res, 401, { error: 'Sessão expirada' });
       let b = {}; try { b = JSON.parse(await readBody(req, 4096)); } catch (e) {}
@@ -606,9 +615,9 @@ const server = http.createServer(async (req, res) => {
       if (!list.length) return send(res, 400, { error: 'Nenhum e-mail válido encontrado.' });
       let added = 0, already = 0; const ip = clientIp(req).ip;
       for (const [i, email] of list.entries()) {
-        if ((await accessOf(email)).paid) { already++; continue; }
-        await savePurchase({ event: 'manual.grant', created_at: new Date().toISOString(), data: { id: 'manual-' + Date.now() + '-' + i, status: 'paid', customer: { email }, paid_at: new Date().toISOString() } }, ip);
-        await serverEvent(req, 'grant_admin', email, null, { par: 'admin', lot: list.length > 1 ? list.length : undefined }); added++;
+        if (b.product === 'pio' ? (await entOf(email)).pio : (await accessOf(email)).paid) { already++; continue; }
+        await savePurchase({ event: 'manual.grant', created_at: new Date().toISOString(), data: { id: 'manual-' + (b.product === 'pio' ? 'pio-' : '') + Date.now() + '-' + i, status: 'paid', customer: { email }, paid_at: new Date().toISOString() } }, ip, b.product === 'pio' ? 'pio' : 'main');
+        await serverEvent(req, 'grant_admin', email, null, { par: 'admin', produit: b.product === 'pio' ? 'pio' : undefined, lot: list.length > 1 ? list.length : undefined }); added++;
       }
       return send(res, 200, { ok: true, total: list.length, added, already });
     }

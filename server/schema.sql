@@ -132,3 +132,6 @@ create table if not exists blocked_ips (
   created_at timestamptz not null default now(),
   active     boolean not null default true
 );
+
+-- Produit de chaque achat : main = l'app ; pio = upsell « Le Carême de Padre Pio » (webhook séparé /api/webhooks/kashpay-pio)
+alter table purchases add column if not exists product text not null default 'main';
