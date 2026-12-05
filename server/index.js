@@ -205,6 +205,37 @@ async function mailOne(email, name, kind) {
   catch (e) { await pool.query('insert into email_log (email, kind, status, error) values ($1,$2,$3,$4)', [email, kind, 'failed', e.message]); return e.message; }
 }
 let mailBusy = false;
+// ---------- e-mail d'accès automatique après un achat (KashPay) ----------
+// AUTO_ACCESS_MAIL = on (défaut) | off ; ACCESS_MAIL_DELAY_MIN = attente après l'achat (défaut 15 min).
+// Envoyé une seule fois (email_log kind 'acces', comme l'envoi manuel), seulement pour un vrai achat du produit principal reçu depuis moins de 3 jours,
+// si la personne n'a pas encore créé son compte, n'est pas bloquée, et dans la limite Brevo du jour.
+const AUTO_ACCESS = (process.env.AUTO_ACCESS_MAIL || 'on') !== 'off';
+const ACCESS_DELAY_MIN = Math.max(0, Math.min(1440, Number.isFinite(+process.env.ACCESS_MAIL_DELAY_MIN) && process.env.ACCESS_MAIL_DELAY_MIN !== '' ? +process.env.ACCESS_MAIL_DELAY_MIN : 15));
+let autoBusy = false;
+async function autoAccessTick() {
+  const c = MAIL.cfg(); if (!AUTO_ACCESS || !c.key || !c.sender || autoBusy || mailBusy) return;
+  autoBusy = true;
+  try {
+    // ne concerne que les achats reçus APRÈS la mise en route (pas d'envoi en rafale aux anciens acheteurs)
+    let since = await getSetting('auto_acces_since', null); if (!since) { since = new Date().toISOString(); await setSetting('auto_acces_since', since); }
+    const r = await pool.query(`select p.email, (array_agg(p.name order by p.received_at desc) filter (where p.name is not null))[1] as name
+      from purchases p
+      where p.email is not null and p.event in ('order.paid','subscription.created') and p.product = 'main'
+        and p.received_at <= now() - ($1 || ' minutes')::interval and p.received_at > greatest(now() - interval '3 days', $2::timestamptz)
+        and p.email !~ '@example\\.(com|org|net)$' and coalesce(p.kp_id,'') not like 'test\\_%'
+        and not exists (select 1 from users u where u.email = p.email)
+        and not exists (select 1 from email_log l where l.email = p.email and l.kind in ('acces','funnel1') and l.status = 'sent')
+        and (select count(*) from email_log l where l.email = p.email and l.kind = 'acces' and l.status = 'failed') < 3
+      group by p.email order by min(p.received_at) limit 50`, [String(ACCESS_DELAY_MIN), since]);
+    for (const x of r.rows) {
+      if ((await sentToday()) >= c.limit) break;
+      if ((await accessOf(x.email)).blocked) continue;
+      const ok = await mailOne(x.email, x.name, 'acces');
+      console.log('E-mail d\'accès automatique', ok === true ? 'envoyé' : 'échec : ' + ok);
+    }
+  } catch (e) { console.error('auto acces', e.message); } finally { autoBusy = false; }
+}
+setInterval(() => autoAccessTick(), 60e3).unref(); setTimeout(() => autoAccessTick(), 20e3).unref();
 // ---------- funnel de relance (acheteurs jamais entrés) ----------
 const FUN = require('./funnel');
 async function getSetting(k, d) { const r = await pool.query('select value from settings where key = $1', [k]); return r.rows[0] ? r.rows[0].value : d; }
@@ -301,7 +332,7 @@ async function adminMail(req, res, url) {
     const t = await pool.query("select count(*) filter (where status='sent' and kind='acces')::int sent, count(*) filter (where status='failed')::int failed from email_log");
     const lastErr = await pool.query("select email, error, sent_at from email_log where status='failed' order by id desc limit 3");
     return send(res, 200, { ready, sender: c.sender, senderName: c.senderName, limit: c.limit, sentToday: today, remainingToday: Math.max(0, c.limit - today),
-      pending: pend.length, sent: t.rows[0].sent, failed: t.rows[0].failed, lastErrors: lastErr.rows, busy: mailBusy });
+      pending: pend.length, sent: t.rows[0].sent, failed: t.rows[0].failed, lastErrors: lastErr.rows, busy: mailBusy, auto: { on: AUTO_ACCESS, delay: ACCESS_DELAY_MIN } });
   }
   if (url.pathname === '/api/admin/mail/preview' && req.method === 'GET') {
     const m = MAIL.accessEmail(url.searchParams.get('email') || 'marie.dupont@gmail.com', url.searchParams.get('name') || 'Marie Dupont');
