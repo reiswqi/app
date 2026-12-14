@@ -92,7 +92,11 @@ const TYPE_RE = /^[a-z_]{2,40}$/;
 // Variables Railway : KASHPAY_WEBHOOK_SECRET (clé de signature copiée dans KashPay → Intégrations → Webhooks)
 //                     ACCESS_MODE = open (défaut : tout le monde peut créer un compte) | buyers (seulement les acheteurs)
 const KP_SECRET = process.env.KASHPAY_WEBHOOK_SECRET || '';
-const KP_SECRET_PIO = process.env.KASHPAY_WEBHOOK_SECRET_PIO || '';   // webhook de l'upsell « Le Carême de Padre Pio » (son propre secret)
+const KP_SECRET_PIO = process.env.KASHPAY_WEBHOOK_SECRET_PIO || '';
+// Upsells : un webhook KashPay et un secret par produit (KASHPAY_WEBHOOK_SECRET_PIO / _ARCH / _CANT)
+const UPSELLS = ['pio', 'arch', 'cant'];
+const upProd = x => UPSELLS.includes(x) ? x : 'main';
+const kpSecretOf = p => p === 'main' ? KP_SECRET : (process.env['KASHPAY_WEBHOOK_SECRET_' + p.toUpperCase()] || '');   // webhook de l'upsell « Le Carême de Padre Pio » (son propre secret)
 const ACCESS_MODE = process.env.ACCESS_MODE === 'buyers' ? 'buyers' : 'open';
 const PAID_EV = new Set(['order.paid', 'subscription.created', 'subscription.renewed', 'manual.grant']);
 // KASHPAY_PRODUCT (facultatif) : mots du nom ou de l'id du produit/offre, séparés par des virgules (« !mot » = exclure). Si la même compte KashPay vend
@@ -121,12 +125,12 @@ async function savePurchase(ev, ip, product = 'main') {
     [str(ev.event, 60), str(d.id, 100), str(d.status, 40), c.email ? String(c.email).trim().toLowerCase().slice(0, 200) : null, str(c.name, 200), str(c.phone, 40),
      Number.isFinite(+d.amount) ? Math.round(+d.amount) : null, Number.isFinite(+d.net_amount) ? Math.round(+d.net_amount) : null, str(d.currency, 10),
      JSON.stringify(Array.isArray(d.offers) ? d.offers : []), str(pd.id, 100), str(pd.card_holder_name, 200),
-     tsOrNull(d.paid_at), tsOrNull(d.refunded_at), tsOrNull(d.chargeback_at), tsOrNull(ev.created_at), JSON.stringify(d.tracking || {}), JSON.stringify(ev), ip, product === 'pio' ? 'pio' : 'main']);
+     tsOrNull(d.paid_at), tsOrNull(d.refunded_at), tsOrNull(d.chargeback_at), tsOrNull(ev.created_at), JSON.stringify(d.tracking || {}), JSON.stringify(ev), ip, upProd(product)]);
   return r.rowCount > 0;
 }
 async function kashpayWebhook(req, res, product = 'main') {
-  const { ip } = clientIp(req), SECRET = product === 'pio' ? KP_SECRET_PIO : KP_SECRET;
-  if (!SECRET) { console.error('Webhook KashPay reçu mais', product === 'pio' ? 'KASHPAY_WEBHOOK_SECRET_PIO' : 'KASHPAY_WEBHOOK_SECRET', 'manque'); return send(res, 503, { error: 'secret manquant' }); }
+  const { ip } = clientIp(req), SECRET = kpSecretOf(product);
+  if (!SECRET) { console.error('Webhook KashPay reçu mais', product === 'main' ? 'KASHPAY_WEBHOOK_SECRET' : 'KASHPAY_WEBHOOK_SECRET_' + product.toUpperCase(), 'manque'); return send(res, 503, { error: 'secret manquant' }); }
   let raw; try { raw = await readRaw(req); } catch (e) { return send(res, 413, { error: 'trop gros' }); }
   const sig = String(req.headers['x-kashpay-signature'] || ''), exp = 'sha256=' + crypto.createHmac('sha256', SECRET).update(raw).digest('hex');
   const a = Buffer.from(sig), b = Buffer.from(exp);
@@ -147,10 +151,12 @@ async function sinceOf(email) {
 }
 // Droits aux contenus en plus (upsells) : pio = au moins une commande « pio » payée et non remboursée / contestée
 async function entOf(email) {
-  if (!email) return { pio: false };
-  const r = await pool.query("select event, kp_id from purchases where email = $1 and product = 'pio' order by received_at, id", [email]);
-  const o = new Map(); for (const p of r.rows) { const st = PAID_EV.has(p.event) ? 'paid' : (p.event === 'order.refunded' || p.event === 'order.chargeback') ? 'off' : null; if (st) o.set(p.kp_id, st); }
-  return { pio: [...o.values()].includes('paid') };
+  const out = Object.fromEntries(UPSELLS.map(k => [k, false]));
+  if (!email) return out;
+  const r = await pool.query("select product, event, kp_id from purchases where email = $1 and product = any($2) order by received_at, id", [email, UPSELLS]);
+  const o = new Map(); for (const p of r.rows) { const st = PAID_EV.has(p.event) ? 'paid' : (p.event === 'order.refunded' || p.event === 'order.chargeback') ? 'off' : null; if (st) o.set(p.product + '|' + p.kp_id, st); }
+  for (const [k, st] of o) if (st === 'paid') out[k.split('|')[0]] = true;
+  return out;
 }
 // accès d'un e-mail : payé (au moins une commande payée non remboursée), bloqué (tout remboursé / contesté)
 // Pays bloqués (variable Railway BLOCK_COUNTRIES, ex. « BR ») : IP de ce pays ou achat venant de ce pays → pas d'accès.
@@ -594,7 +600,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/api/auth/') && req.method === 'POST') return await authRoute(req, res, url);
     if (url.pathname === '/api/webhooks/kashpay' && req.method === 'POST') return await kashpayWebhook(req, res);
-    if (url.pathname === '/api/webhooks/kashpay-pio' && req.method === 'POST') return await kashpayWebhook(req, res, 'pio');
+    { const m = url.pathname.match(/^\/api\/webhooks\/kashpay-(pio|arch|cant)$/); if (m && req.method === 'POST') return await kashpayWebhook(req, res, m[1]); }
     if (url.pathname === '/api/admin/block' && req.method === 'POST') {      // bloquer / débloquer l'accès d'un client à la main
       if (!okToken(req)) return send(res, 401, { error: 'Sessão expirada' });
       let b = {}; try { b = JSON.parse(await readBody(req, 4096)); } catch (e) {}
@@ -621,9 +627,9 @@ const server = http.createServer(async (req, res) => {
       if (!list.length) return send(res, 400, { error: 'Nenhum e-mail válido encontrado.' });
       let added = 0, already = 0; const ip = clientIp(req).ip;
       for (const [i, email] of list.entries()) {
-        if (b.product === 'pio' ? (await entOf(email)).pio : (await accessOf(email)).paid) { already++; continue; }
-        await savePurchase({ event: 'manual.grant', created_at: new Date().toISOString(), data: { id: 'manual-' + (b.product === 'pio' ? 'pio-' : '') + Date.now() + '-' + i, status: 'paid', customer: { email }, paid_at: new Date().toISOString() } }, ip, b.product === 'pio' ? 'pio' : 'main');
-        await serverEvent(req, 'grant_admin', email, null, { par: 'admin', produit: b.product === 'pio' ? 'pio' : undefined, lot: list.length > 1 ? list.length : undefined }); added++;
+        if (upProd(b.product) !== 'main' ? (await entOf(email))[b.product] : (await accessOf(email)).paid) { already++; continue; }
+        await savePurchase({ event: 'manual.grant', created_at: new Date().toISOString(), data: { id: 'manual-' + (upProd(b.product) !== 'main' ? b.product + '-' : '') + Date.now() + '-' + i, status: 'paid', customer: { email }, paid_at: new Date().toISOString() } }, ip, upProd(b.product));
+        await serverEvent(req, 'grant_admin', email, null, { par: 'admin', produit: upProd(b.product) !== 'main' ? b.product : undefined, lot: list.length > 1 ? list.length : undefined }); added++;
       }
       return send(res, 200, { ok: true, total: list.length, added, already });
     }

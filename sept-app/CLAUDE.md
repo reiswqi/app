@@ -22,3 +22,5 @@ Copie **exacte** du 1er app (`reiswqi/app`, commit e585f17 : Saint Antoine, prog
 
 ## À faire (en attente de Lucas)
 - Contenu intérieur des 7 prières ; nom du produit ; dépôt GitHub propre (puis rebrancher le service) ; domaine .com ; `ADMIN_PASSWORD` ; redirection contact@ + `SUPPORT` (src.html, encore l'adresse du 1er app) ; Brevo ; webhooks KashPay (principal + Padre Pio) ; `ACCESS_MODE=buyers` ; `BLOCK_COUNTRIES=BR`.
+
+- **Webhooks des upsells (14/12/2026)** : `/api/webhooks/kashpay-arch` (secret `KASHPAY_WEBHOOK_SECRET_ARCH`) et `/api/webhooks/kashpay-cant` (`KASHPAY_WEBHOOK_SECRET_CANT`), comme `kashpay-pio` ; `purchases.product` = arch/cant ; `entOf` renvoie {pio, arch, cant} → `S.ent[id]` ouvre l'upsell. Remboursement d'un upsell = ferme seulement cet upsell. Admin : « 👼 Liberar » / « 🎵 Liberar » dans la fiche client (grant `product`).
