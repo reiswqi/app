@@ -1383,7 +1383,7 @@ function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.in
  ${amenCard()}
  ${pdCard()}
  ${upSection()}
- <div class="up-head incl"><h2>Déjà à vous</h2><p>Vos programmes, votre défi et vos bonus sont inclus et déjà ouverts : continuez là où vous vous êtes arrêté.</p></div>
+ <div class="up-head incl"><h2>Inclus dans votre accès</h2><p>Programmes, défi et bonus : ouverts pour vous, sans rien de plus à payer.</p></div>
  ${pioHomeCard()}
  <button class="mc d21row" data-a="tab" data-t="defi">${dfCover()}<span class="grow"><span class="eyebrow">Défi de 21 jours</span><span class="t">${dfDone()>=21?'Défi accompli 👑':!S.df.start?'21 Jours de Renouveau':dfAvail(dfNext())?`Le Jour ${dfNext()} vous attend`:`Jour ${dfDone()} accompli ✓`}</span><span class="s">${dfDone()>=21?'Votre certificat vous attend.':!S.df.start?'Un pas avec Dieu chaque jour. Commencez aujourd\'hui.':dfAvail(dfNext())?esc(DF[dfNext()-1].t):`Prochain jour dans ${pdLeft()}`}</span><span class="d21mini"><i style="width:${dfDone()/21*100}%"></i></span></span><span class="chev">${ic('chev')}</span></button>
  ${mc('data-a="tab" data-t="lib"',tile('book'),'Mes programmes','Accédez à ce qui est déjà débloqué pour vous.','gold')}
