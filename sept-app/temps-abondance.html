@@ -1224,7 +1224,8 @@ const PIO_NOV=[
  {t:"Jour 9 · La consécration",p:"Cœur Sacré de Jésus, au terme de cette neuvaine, je te consacre ma vie, ma famille et {intention}. Règne sur mon cœur et sur ma maison. En toi, je mets toute ma confiance. Amen."}
 ];
 // État : S.pio = {n:{conjoint,enfants,malades,eloignes,defunts,proches}, set, start, done:[], last, nint, nd:[], nlast} ; accès : S.ent.pio (renvoyé par le serveur aux seuls acheteurs)
-const PIO_URL='';   // page de vente du Carême de Padre Pio (à renseigner) : bouton des non-acheteurs
+const PIO_URL='';   // checkout KashPay du Carême de Padre Pio (à renseigner) : bouton des non-acheteurs
+const PIO_PRICE=''; // prix affiché sur l'offre (ex. '27\u202f€'), vide = pas de prix
 const pioOwned=()=>!!(S.ent&&S.ent.pio);
 const pioSplit=v=>String(v||'').split(/\s*(?:,|;|\n|\bet\b|&)\s*/i).map(x=>x.trim()).filter(Boolean).slice(0,12);
 const pioJoin=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
@@ -1248,8 +1249,13 @@ function vPio(){
  if(!pioOwned())return `${back('lib')}
   <section class="thero" style="background-image:url(img/pio-hero.jpg);background-position:74% 30%"><div class="thero-in"><span class="tbadge">${ic('lock')}Offre spéciale</span>
    <h1>Le Carême de Padre Pio</h1><span class="tsub">40 matins pour confier chacun de vos proches à son ange gardien.</span></div></section>
+  <div class="up-off" style="display:block"><div class="up-off-img" style="background-image:url(img/pio-hero.jpg);background-position:74% 30%"></div>
+   <div class="up-off-in"><h2>Le Carême de Padre Pio</h2><p class="up-off-s">40 matins pour votre famille</p>${PIO_PRICE?`<div class="up-price">${PIO_PRICE}</div>`:'<div style="height:10px"></div>'}
+   <ul><li>40 prières du matin à l'ange gardien, avec les prénoms de ceux que vous aimez</li><li>Une neuvaine au Sacré-Cœur de Jésus pour l'intention qui ne peut pas attendre</li><li>Votre livre de prières de famille, à imprimer et à garder près de la bougie</li></ul>
+   ${PIO_URL?`<button class="up-buy" data-a="piobuy">Je veux le Carême de Padre Pio</button>`:`<p class="small" style="margin:0;color:#6b5a3a">Bientôt disponible ici.</p>`}</div>
+   <p class="up-note">${PIO_URL?'Paiement unique, sans abonnement.<br><small>Paiement sécurisé par KashPay, notre partenaire de paiement.</small>':'Un matin à la fois, pendant 40 jours.'}</p></div>
   <div class="panel"><p>Ce programme est réservé aux personnes qui l'ont ajouté à leur commande.</p><p class="small soft">Vous l'avez acheté et il ne s'ouvre pas ? Utilisez la même adresse e-mail que pour votre achat, ou écrivez-nous : <a href="mailto:${SUPPORT}" style="color:var(--accent)">${SUPPORT}</a></p>
-  ${PIO_URL?`<a class="btn gold" href="${PIO_URL}" target="_blank" rel="noopener" data-a="piobuy">${ic('spark')} Découvrir l'offre</a>`:''}</div>`;
+  </div>`;
  if(!S.pio.set)return vPioNames();
  const d=pioDone(),n=pioNext(),end=d>=40,lockTxt=m=>m===d+1&&S.pio.last===TODAY?`S'ouvre dans ${pdLeft()}`:'Verrouillé';
  return `${back('lib')}
@@ -1389,7 +1395,11 @@ const upOwned=id=>!!(S.ent&&S.ent[id]);
 const upCard=x=>`<div class="amen upc"><span class="amen-img" style="background-image:url(${x.img})"></span><div class="amen-in">
  <span class="up-tag">${upOwned(x.id)?'✓ Débloqué':'🔒 Extra'}</span><h2>${esc(x.t)}</h2><p>${esc(x.s)}</p>
  <button class="amen-go" data-a="upopen" data-i="${x.id}">${upOwned(x.id)?'Accéder au contenu':'Acquérir'} <span>›</span></button></div></div>`;
-const upSection=()=>`<div class="up-head"><h2>Contenus exclusifs</h2><p>Les contenus marqués 🔒 sont des extras. Touchez « Acquérir » pour en savoir plus.</p></div>${UPS.map(upCard).join('')}`;
+const upSection=()=>`<div class="up-head"><h2>Contenus exclusifs</h2><p>Les contenus marqués 🔒 sont des extras. Touchez « Acquérir » pour en savoir plus.</p></div>${UPS.map(upCard).join('')}${pioUpCard()}`;
+// Padre Pio dans les extras (même carte que les upsells) → page du programme (offre si pas acheté)
+const pioUpCard=()=>pioOwned()?'':`<div class="amen upc"><span class="amen-img" style="background-image:url(img/pio-hero.jpg);background-position:74% 30%"></span><div class="amen-in">
+ <span class="up-tag">${pioOwned()?'✓ Débloqué':'🔒 Extra'}</span><h2>Le Carême de Padre Pio</h2><p>40 matins pour confier chacun de vos proches à son ange gardien, avec la neuvaine au Sacré-Cœur.</p>
+ <button class="amen-go" data-a="tab" data-t="pio">${pioOwned()?'Accéder au contenu':'Acquérir'} <span>›</span></button></div></div>`;
 function vUp(){const x=UPS.find(u=>u.id===V.up)||UPS[0],own=upOwned(x.id);
  const vsl=own?'':x.vt?`<div class="vtbox ${x.ar>100?'vert':''}"><vturb-smartplayer id="vid-${x.vt}" style="display:block;margin:0 auto;width:100%${x.ar>100?';max-width:340px':''}"><div class="vturb-player-placeholder" style="position:relative;width:100%;padding:${x.ar}% 0 0;z-index:0;background-color:black"></div></vturb-smartplayer></div>`
   :`<div class="up-vsl">${ic('play')}<span>Vidéo de présentation<br><small>bientôt disponible</small></span></div>`;
@@ -1838,6 +1848,7 @@ document.addEventListener('click',e=>{
  else if(a==='upopen'){V.up=b.dataset.i;V.tab='up';track('upsell',{id:b.dataset.i})}
  else if(a==='uplock'){upLockModal();return}
  else if(a==='upmok'){$('#upm')?.remove();return}
+ else if(a==='piobuy'){if(!PIO_URL)return;track('offre',{id:'pio',ev:'clic'});location.href=PIO_URL;return}
  else if(a==='upbuy'){const x=UPS.find(u=>u.id===b.dataset.i);if(!x||!x.offer)return;track('offre',{id:x.id,ev:'clic'});location.href=x.offer.url;return}
  else if(a==='upsoon'){toast('Ce contenu sera disponible très bientôt.');return}
  else if(a==='svlock'){const i=+b.dataset.i;toast(`Cette veille s'ouvre à 3h30 du matin, dans ${svLeft(i)}.`);return}
