@@ -5,8 +5,11 @@ Lucas (Brésil, parle portugais avec Claude, ton chaleureux, réponses courtes) 
 ## Ce que c'est (13/12/2026)
 Copie **exacte** du 1er app (`reiswqi/app`, commit e585f17 : Saint Antoine, programmes vturb, thème du mois, défi 21 jours, Padre Pio, entrée par e-mail sans mot de passe, admin, blocages…), **en gardant tout**, avec en plus l'axe principal de cet app : **« Les 7 Prières Sacrées »** (parcours des 7 veilles).
 - `SEPT` (0 Introduction, 1 Première Veille · Le Notre Père complet, 2 Pardon, 3 Guérison, 4 Libération, 5 Prospérité, 6 Paix, 7 Alliance) + `SEPT_PLUS` (Guide rapide, Le Notre Père complet). Images de Lucas (ChatGPT) : `img/sv0–sv7.jpg`, `img/svg.jpg`, `img/svp.jpg` (600×900, sans texte).
-- 1er rail de « Programmes » (+ matériel complémentaire). Pas sur l'Accueil (Lucas, 14/12/2026) ; la grande carte « La Grande Prière de Saint Antoine » de l'Accueil ouvre Programmes (où ce rail est en premier) au lieu de la prière. Numéro dans une pastille dorée (`.svnum`). Route `#7-prieres`.
-- Vue `sept` (`vSept`) : **provisoire** (« Bientôt ») — Lucas va montrer le contenu de chaque prière ; à définir aussi : une par jour ou toutes ouvertes.
+- 1er rail de « Programmes » (+ matériel complémentaire, toujours ouvert). Pas sur l'Accueil (Lucas, 14/12/2026). Numéro dans une pastille dorée (`.svnum`). Route `#7-prieres`.
+- Vue `sept` (`vSept`) : contenu **provisoire** (« Bientôt ») — Lucas va montrer l'intérieur de chaque prière ; bouton « J'ai terminé… » (`S.sv7.done`).
+- **Déblocage (Lucas, 14/12/2026)** : calendrier, heure du téléphone. Introduction + Veille 1 dès le **jour de l'achat** ; Veille n s'ouvre le (n-1)e jour après l'achat **à 3h30 du matin** (`svOpenAt`), même si la précédente n'a pas été priée. Date d'achat = `since` renvoyé par le serveur (`sinceOf` : 1er achat payé ou libération, dans `/api/auth/email`, `login`, `me`) ; sinon 1re utilisation (`S.sv7.start`). Cartes verrouillées : « S'ouvre dans … » (`svLeft`).
+- **Pop-up à l'ouverture** (`svPopup`, une fois par ouverture, prioritaire sur celui de la prière du jour) : guide vers la 1re étape ouverte non faite (d'abord l'Introduction ; après l'Introduction l'app ouvre directement la Veille 1).
+- Accueil : la grande carte Saint Antoine ouvre Programmes (rail des 7 Prières en premier).
 - Stockage local `sp1`, `sp_q`, `sp_dev`.
 
 ## Où est le code / Railway

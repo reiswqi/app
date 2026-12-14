@@ -139,6 +139,12 @@ async function kashpayWebhook(req, res, product = 'main') {
   catch (e) { console.error('purchase', e.message); return send(res, 500, { error: 'base' }); }   // KashPay renverra
   send(res, 200, { received: true });
 }
+// Date du premier achat payé (ou libération manuelle) : point de départ du parcours des 7 Prières (une veille par jour, à 3h30 heure du client)
+async function sinceOf(email) {
+  if (!email) return null;
+  const r = await pool.query("select min(coalesce(paid_at, received_at)) as t from purchases where email = $1 and event in ('order.paid','subscription.created','subscription.renewed','manual.grant') and coalesce(kp_id,'') not like 'test\\_%'", [email]);
+  return r.rows[0] && r.rows[0].t ? new Date(r.rows[0].t).toISOString() : null;
+}
 // Droits aux contenus en plus (upsells) : pio = au moins une commande « pio » payée et non remboursée / contestée
 async function entOf(email) {
   if (!email) return { pio: false };
@@ -409,7 +415,7 @@ async function authRoute(req, res, url) {
       await pool.query('update users set last_login_at = now() where id = $1', [u.id]);
       await serverEvent(req, 'login_email', email, u.id, { consent: str(b.consent, 40) }, { ...b, name: u.name });
     }
-    return R(200, { tok: userTok(u.id), ...pub(u), ent: await entOf(email) });
+    return R(200, { tok: userTok(u.id), ...pub(u), ent: await entOf(email), since: await sinceOf(email) });
   }
   if (url.pathname === '/api/auth/register') {
     if (limited('reg:' + ip, 10, 3600e3)) return R(429, { error: 'Trop de tentatives. Réessayez dans une heure.' });
@@ -436,13 +442,13 @@ async function authRoute(req, res, url) {
     if (acc.blocked) { await serverEvent(req, 'access_denied', email, u.id, { raison: acc.reason, etape: 'connexion' }, b); return R(403, { error: BLOCK_MSG(acc.reason), blocked: true }); }
     await pool.query('update users set last_login_at = now() where id = $1', [u.id]);
     await serverEvent(req, 'login_ok', email, u.id, { temporaire: u.pass_by === 'admin' }, { ...b, name: u.name });
-    return R(200, { tok: userTok(u.id), ...pub(u), temp: u.pass_by === 'admin', ent: await entOf(u.email) });
+    return R(200, { tok: userTok(u.id), ...pub(u), temp: u.pass_by === 'admin', ent: await entOf(u.email), since: await sinceOf(u.email) });
   }
   if (url.pathname === '/api/auth/me') {          // à l'ouverture de l'app : le compte est-il toujours actif ?
     const uid = tokUid(b.tok); if (!uid) return R(401, { error: 'Session expirée.' });
     const u = await userById(uid); if (!u) return R(401, { error: 'Compte introuvable.' });
     const acc = await accessOf(u.email); if (acc.blocked) return R(200, { ok: false, blocked: true, error: BLOCK_MSG(acc.reason) });
-    return R(200, { ok: true, ent: await entOf(u.email) });
+    return R(200, { ok: true, ent: await entOf(u.email), since: await sinceOf(u.email) });
   }
   if (url.pathname === '/api/auth/forgot') {        // envoie un lien de réinitialisation par e-mail (réponse identique que le compte existe ou non)
     if (limited('fg:' + ip, 6, 3600e3) || limited('fgm:' + email, 3, 3600e3)) return R(429, { error: 'Trop de demandes. Réessayez dans une heure.' });

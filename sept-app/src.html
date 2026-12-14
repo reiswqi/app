@@ -585,6 +585,9 @@ blockquote cite{display:block;margin-top:6px;font:900 11px var(--body);letter-sp
 .piotools{display:flex;flex-direction:column;gap:10px}.pionames{display:flex;flex-direction:column;gap:12px}
 .pionov{margin:10px 0;font:500 18px/1.55 var(--display);color:var(--ink)}.pionov .pionm{color:#f3dc98}
 .svnum{left:8px;right:auto;top:8px;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;font:700 14px var(--body);letter-spacing:0;background:#c9983a!important;color:#1a1206}
+.pc .cv .svok{top:auto;bottom:8px;left:8px;background:rgba(20,147,100,.9)}
+.modal.svpop{gap:12px;text-align:center}.svpimg{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:#000 center/cover;border:1px solid rgba(220,192,132,.5)}
+.svpimg .svnum{position:absolute}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -753,7 +756,7 @@ const fdate=s=>new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long
 const seed=()=>({user:null,start:TODAY,lessons:{},journal:[],sa:null,saRead:[],gift:false,owned:[],rgift:false,refund:false,nm:{o:[],c:false,n:null,g:false},fc:{last:'',streak:0,days:[],f:{}}});
 let S;try{S=JSON.parse(localStorage.getItem('sp1'))}catch(e){}
 if(!S||!S.start)S=seed();
-S.nm=S.nm||{o:[],c:false,n:null,g:false};S.pio=S.pio||{n:{},set:false,start:'',done:[],last:'',nint:'',nd:[],nlast:''};S.ent=S.ent||{};S.fc=S.fc||{last:'',streak:0,days:[],f:{}};
+S.nm=S.nm||{o:[],c:false,n:null,g:false};S.sv7=S.sv7||{done:[],start:''};S.pio=S.pio||{n:{},set:false,start:'',done:[],last:'',nint:'',nd:[],nlast:''};S.ent=S.ent||{};S.fc=S.fc||{last:'',streak:0,days:[],f:{}};
 const save=()=>{try{localStorage.setItem('sp1',JSON.stringify(S))}catch(e){}};
 const fresh=()=>({tab:'home',prog:null,cur:0,mood:null,chat:[],busy:false,play:false,pos:0,saI:0,saBack:'home',off:null,offBack:'shop',ep:null,day:false,menu:false,rform:false,fresh:false,t0:'',nt:'o',nsel:null,fm:false,fsel:-1,fown:''});
 let V=fresh(),timer=null,sample=null,D=DAILY[0];
@@ -877,7 +880,7 @@ function vLogin(){if(!L.mail&&S.user){L.mail=S.user.email;L.name=S.user.name}
 // entrée avec le seul e-mail d'achat (pas de mot de passe) ; le nom n'est demandé que si l'achat ne le donne pas
 async function emailEnter(btn,err){L.busy=true;if(btn){btn.disabled=true;btn.textContent='✦ Entrée…'}
  const r=await authApi('email',{email:L.mail,name:L.s==='name'?L.name:''});
- if(r.status===200&&r.j.tok){S.ent=r.j.ent||{};return enterApp(r.j.name,r.j.email,r.j.tok)}
+ if(r.status===200&&r.j.tok){S.ent=r.j.ent||{};svSince(r.j.since);return enterApp(r.j.name,r.j.email,r.j.tok)}
  if(r.status===200&&r.j.needName){L.busy=false;L.s='name';render();setTimeout(()=>$('#lname')?.focus(),80);return}
  if(r.status===0){L.busy=false;L.s='local';return render()}   // hors ligne : ancien écran sans serveur
  L.s='mail';return err(r.j.error||'Une erreur est survenue. Réessayez.')}
@@ -1100,7 +1103,7 @@ function pdPopup(){if($('#pdpop')||$('#unlock'))return;const u=document.createEl
   <p>Une prière a été choisie pour vous aujourd'hui, avec ce qu'elle signifie pour votre journée.</p>
   <button class="btn gold" data-a="pdpopgo">Ouvrir mon message ✦</button><button class="linkbtn" data-a="pdpopno">Plus tard</button></div>`;
  document.body.appendChild(u);track('pdpopup',{})}
-function pdMaybePopup(){if(!S.user||pdDone()||S.pdp===TODAY||V.day||V.menu||V.fm||V.tab!=='home'||$('#unlock')||$('#pdpop')||$('#welcome'))return;
+function pdMaybePopup(){if(!S.user||pdDone()||S.pdp===TODAY||V.svp||$('#svpop')||V.day||V.menu||V.fm||V.tab!=='home'||$('#unlock')||$('#pdpop')||$('#welcome'))return;
  S.pdp=TODAY;save();setTimeout(pdPopup,700)}
 function pdClose(){const u=$('#unlock');if(!u)return;u.classList.add('out');setTimeout(()=>u.remove(),550)}
 // ---------- « Le Carême de Padre Pio » (upsell : 40 matins + neuvaine + livre de famille) ----------
@@ -1262,12 +1265,34 @@ const SEPT_PLUS=[
  {k:'guide',t:'Guide rapide',s:'Les règles du parcours, avant de commencer',img:'img/svg.jpg'},
  {k:'pater',t:'Le Notre Père complet',s:'La prière entière, à retrouver quand vous voulez',img:'img/svp.jpg'}
 ];
-const svCard=(x,i)=>pcard(`data-a="svopen" data-i="${i}"`,`<span class="cv" style="background-image:url(${x.img})"><span class="badge svnum">${x.n}</span></span>`,x.t,x.s,`${ic('play')} ${x.n===0?'Commencer ici':'Ouvrir'}`);
+// Parcours : Introduction (0) puis Veille 1 tout de suite ; ensuite une veille par jour (la suivante s'ouvre le lendemain de la précédente).
+// Calendrier (heure du téléphone) : Introduction + Veille 1 dès le jour de l'achat ; Veille n le (n-1)e jour après l'achat à 3h30 du matin.
+const svStart=()=>{if(!S.sv7.start){S.sv7.start=TODAY;save()}return S.sv7.start};
+const svOpenAt=i=>{const [y,m,d]=svStart().split('-').map(Number);return i<=1?new Date(y,m-1,d,0,0):new Date(y,m-1,d+i-1,3,30)};
+const svAvail=i=>Date.now()>=svOpenAt(i).getTime();
+const svDone=i=>S.sv7.done.includes(i),svNext=()=>{for(let i=0;i<SEPT.length;i++)if(svAvail(i)&&!svDone(i))return i;return -1};
+const svSince=iso=>{if(!iso)return;const d=new Date(iso);if(isNaN(d))return;const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');S.sv7.start=k};   // date d'achat (fuseau du téléphone)
+const svLocked=()=>{for(let i=0;i<SEPT.length;i++)if(!svAvail(i))return i;return -1};
+const svLeft=i=>{const t=Math.max(1,Math.round((svOpenAt(i)-Date.now())/60000));return t>=1440?`${Math.round(t/1440)} jours`:t>=60?`${Math.floor(t/60)} h ${String(t%60).padStart(2,'0')} min`:`${t} min`};
+const svCard=(x,i)=>{const ok=svAvail(i),dn=svDone(i),nx=i===svLocked();
+ return pcard(`data-a="${ok?'svopen':'svlock'}" data-i="${i}"`,`<span class="cv ${ok?'':'tease'}" style="background-image:url(${x.img})"><span class="badge svnum">${x.n}</span>${dn?'<span class="badge svok">✓ Terminée</span>':''}${ok?'':`<span class="seal">${ic('lock')}</span>`}</span>`,
+  x.t,x.s,ok?`${ic(dn?'check':'play')} ${dn?'Revoir':x.n===0?'Commencer ici':'Ouvrir'}`:`${ic('lock')} ${nx?"S'ouvre dans "+svLeft(i):'Verrouillée'}`,ok?'':'dim')};
 const svPlus=(x,i)=>pcard(`data-a="svopen" data-i="p${i}"`,`<span class="cv" style="background-image:url(${x.img})"></span>`,x.t,x.s,`${ic(x.k==='guide'?'scroll':'book')} Lire`);
-function vSept(){const id=String(V.sv||'0'),x=id[0]==='p'?SEPT_PLUS[+id.slice(1)]:SEPT[+id];
+function vSept(){const id=String(V.sv||'0'),x=id[0]==='p'?SEPT_PLUS[+id.slice(1)]:SEPT[+id],i=id[0]==='p'?-1:+id;
+ if(i>=0&&!svAvail(i))return `${back('lib')}<div class="brand"><span class="eyebrow">Les 7 Prières Sacrées</span><h1>${esc(x.t)}</h1><span class="rule"></span></div><div class="panel soon">${ic('lock')}<p class="small soft">Cette veille s'ouvre à 3h30 du matin, dans ${svLeft(i)}.</p></div>`;
  return `${back('lib')}<div class="brand"><span class="eyebrow">Les 7 Prières Sacrées${x.n!==undefined?` · ${x.n===0?'Introduction':'Veille '+x.n}`:''}</span><h1>${esc(x.t)}</h1><span class="rule"></span></div>
  <section class="thero" style="background-image:url(${x.img});min-height:300px"><div class="thero-in"><span class="tsub">${esc(x.s)}</span></div></section>
- <div class="panel soon"><span class="eyebrow">Bientôt</span><p class="small soft">Le contenu de cette prière sera ajouté très prochainement.</p></div>`}
+ <div class="panel soon"><span class="eyebrow">Bientôt</span><p class="small soft">Le contenu de cette prière sera ajouté très prochainement.</p></div>
+ ${i>=0?(svDone(i)?`<div class="d21wait">✓ ${x.n===0?'Introduction terminée':'Veille '+x.n+' terminée'}</div>`:`<button class="btn gold" data-a="svdone" data-i="${i}">${ic('check')} ${x.n===0?"J'ai terminé l'introduction":"J'ai prié cette veille"}</button>`):''}`}
+// Pop-up à l'ouverture : guide vers l'étape disponible (Introduction, puis la veille du jour)
+function svPopup(){if($('#svpop')||$('#unlock'))return;const n=svNext();if(n<0)return;const x=SEPT[n],u=document.createElement('div');u.id='svpop';u.className='scrim';
+ u.innerHTML=`<div class="modal svpop" role="dialog" aria-modal="true" aria-label="Les 7 Prières Sacrées"><span class="svpimg" style="background-image:url(${x.img})"><span class="badge svnum">${x.n}</span></span>
+  <span class="eyebrow">Les 7 Prières Sacrées</span><h2>${n===0?'Votre parcours commence ici':esc(x.t)+' vous attend'}</h2>
+  <p>${n===0?"Avant la première veille, découvrez comment vivre ces 7 prières sacrées.":esc(x.s)+' : votre prière de cette veille est ouverte.'}</p>
+  <button class="btn gold" data-a="svpopgo" data-i="${n}">${n===0?"Commencer l'introduction":'Ouvrir la '+esc(x.t.toLowerCase())} →</button><button class="linkbtn" data-a="svpopno">Plus tard</button></div>`;
+ document.body.appendChild(u);track('svpopup',{etape:n})}
+function svMaybePopup(){if(!S.user||V.svp||V.day||V.menu||V.fm||V.tab!=='home'||$('#unlock')||$('#pdpop')||$('#svpop')||$('#welcome'))return;
+ if(svNext()<0)return;V.svp=true;setTimeout(svPopup,700)}
 function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.includes(j)),x=SA[nx<0?0:nx];
  return `<div class="topbar"><span class="mark">${ic('crown')}<span class="wordmark">Temps d'Abondance</span></span><button class="avatar" data-a="menu" aria-label="Mon compte">${esc(first()[0].toUpperCase())}</button></div>
  <h1 class="welcome">Bienvenue, <em>${esc(first())}</em>,<br>dans votre Royaume Sacré</h1>
@@ -1617,7 +1642,7 @@ function render(){S.df=S.df||{start:'',done:[],last:'',notes:{}};
   <nav class="tabs" aria-label="Navigation">${tabs.map(t=>`<button data-a="tab" data-t="${t[0]}" ${cur===t[0]?'aria-current="page"':''}>${ic(t[2])}<span>${t[1]}</span></button>`).join('')}</nav>
   ${V.day?dayModal():''}${V.menu?menuSheet():''}${V.fm?focusModal():''}`;
  if(V.tab==='guide'){const v=$('#view');v.scrollTop=v.scrollHeight}
- vtLoad();pdMaybePopup();
+ vtLoad();svMaybePopup();pdMaybePopup();
  watchGift();
 }
 function stopPlay(){V.play=false;clearInterval(timer)}
@@ -1685,6 +1710,12 @@ document.addEventListener('click',e=>{
  else if(a==='pionint'){const t=($('#pnint')||{}).value?.trim()||'';if(t.length<3){toast('Écrivez votre intention en quelques mots.');return}S.pio.nint=t.slice(0,120);save();track('pio',{ev:'neuvaine'})}
  else if(a==='pionovdone'){const n=+b.dataset.n;if(!novAvail(n))return;if(!S.pio.nd.includes(n)){S.pio.nd.push(n);S.pio.nlast=TODAY;save();track('pio',{neuvaine:n})}toast(n>=9?'🙏 Neuvaine accomplie.':`🙏 Jour ${n} prié. À demain !`)}
  else if(a==='piolivre'){pioLivre();return}
+ else if(a==='svlock'){const i=+b.dataset.i;toast(`Cette veille s'ouvre à 3h30 du matin, dans ${svLeft(i)}.`);return}
+ else if(a==='svdone'){const i=+b.dataset.i;if(!svAvail(i))return;if(!svDone(i)){S.sv7.done.push(i);save();track('sept',{fait:i})}
+  if(i===0){V.sv='1';V.tab='sept';render();$('#view')&&($('#view').scrollTop=0);toast('✓ Introduction terminée. Voici votre première veille.');return}
+  V.tab='lib';render();const nx=svNext();toast(i>=7?'🙏 Vous avez prié les 7 veilles. Que Dieu vous bénisse.':nx>0?`🙏 Veille ${i} priée. La ${SEPT[nx].t.toLowerCase()} est déjà ouverte.`:`🙏 Veille ${i} priée. La suivante s'ouvre à 3h30 du matin.`);return}
+ else if(a==='svpopgo'){$('#svpop')?.remove();V.sv=b.dataset.i;V.tab='sept'}
+ else if(a==='svpopno'){$('#svpop')?.remove();return}
  else if(a==='svopen'){V.sv=b.dataset.i;V.tab='sept';track('sept',{i:b.dataset.i})}
  else if(a==='dfstart'){if(!S.df.start)S.df.start=TODAY;save();V.dn=1;V.tab='defiday';track('defi',{ev:'debut'})}
  else if(a==='dfday'){const n=+b.dataset.n;if(!dfAvail(n))return;V.dn=n;V.tab='defiday'}
@@ -1794,7 +1825,7 @@ addEventListener('hashchange',()=>{applyHash();render()});
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&!(S.user&&S.tok)){L.mail=em;track('lien_email',{});
    if(API_URL){L.s='mail';setTimeout(()=>emailEnter(null,m=>{L.err=m;L.busy=false;render()}),60)}}}}
 // compte toujours actif ? (remboursement / contestation → accès fermé)
-if(API_URL&&S.tok)authApi('me',{tok:S.tok}).then(r=>{if(r.status===200&&r.j.ok&&r.j.ent){const was=JSON.stringify(S.ent||{});S.ent=r.j.ent;save();if(JSON.stringify(S.ent)!==was)render()}if((r.status===200&&r.j.blocked)||r.status===401){track('logout_auto',{raison:r.j.blocked?'bloque':'session'});
+if(API_URL&&S.tok)authApi('me',{tok:S.tok}).then(r=>{if(r.status===200&&r.j.ok&&r.j.ent){const was=JSON.stringify(S.ent||{})+S.sv7.start;S.ent=r.j.ent;svSince(r.j.since);save();if(JSON.stringify(S.ent)+S.sv7.start!==was)render()}if((r.status===200&&r.j.blocked)||r.status===401){track('logout_auto',{raison:r.j.blocked?'bloque':'session'});
  S.tok=null;S.user=null;save();L.s='mail';L.err=r.j.error||'Session expirée, reconnectez-vous.';V=fresh();render()}});
 applyHash();render();
 </script>
