@@ -613,6 +613,26 @@ main.chat{background:#f8f1e6;color:#2a1d0c}
 .amen p{margin:0;font-size:15.5px;line-height:1.5;color:rgba(255,240,220,.82)}
 .amen-go{align-self:stretch;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;border-radius:999px;background:#38b061;color:#10200f;font:900 17px var(--body);box-shadow:0 8px 22px rgba(56,176,97,.35)}
 .amen-go span{font-size:22px;line-height:1}
+.up-head{margin-top:8px}.up-head h2{margin:0;font:800 24px var(--body);color:#fff}.up-head p{margin:6px 0 0;font-size:14.5px;color:var(--soft)}
+.up-tag{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:900 12px var(--body);letter-spacing:.08em;text-transform:uppercase}
+.upc h2{font-size:24px}
+.up-title{border-left:4px solid #c9983a;padding-left:12px}.up-title h1{margin:0;font:800 26px/1.15 var(--body)}.up-title p{margin:4px 0 0;color:var(--soft);font-size:14px}
+.up-vsl{aspect-ratio:9/12;max-width:340px;margin:0 auto;width:100%;border-radius:14px;background:#1a120b;border:1px solid rgba(220,192,132,.4);display:grid;place-items:center;text-align:center;color:#e9cd8f;gap:6px}
+.up-vsl svg{width:44px;height:44px}.up-vsl small{color:var(--soft)}
+.up-lock{margin:4px 0;font-size:14px;color:var(--soft)}
+.up-items{display:flex;flex-direction:column;gap:14px}
+.up-item{position:relative;min-height:230px;border-radius:18px;overflow:hidden;background:#2a1d12 center 25%/cover no-repeat;display:flex;align-items:flex-end;border:1px solid rgba(220,192,132,.35)}
+.up-item::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(20,12,6,.92) 75%)}
+.up-item.locked{filter:saturate(.75)}
+.up-n{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.85);color:#2a1d0c;font:800 11px var(--body);text-transform:uppercase}
+.up-it{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;width:100%}
+.up-it b{font-size:17px;color:#fff}.up-it small{font-size:13.5px;color:rgba(255,240,220,.85)}
+.up-acc{margin-top:8px;min-height:46px;border-radius:12px;background:#b8862e;color:#fff;font:900 15px var(--body);text-align:center}
+.up-sec{display:block;margin-top:6px;font:900 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#e2b85a}
+.up-blur{padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}.up-blur p{margin:0 0 8px}
+.up-blur.on{filter:blur(5px);user-select:none;cursor:pointer}
+.up-days{margin:0;padding-left:0;list-style:none;counter-reset:d;display:flex;flex-direction:column;gap:10px}
+.up-days li{counter-increment:d;display:flex;align-items:center;gap:12px;font-weight:700}.up-days li::before{content:counter(d);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#c9983a;color:#1a1206;font-weight:900}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -1329,11 +1349,43 @@ const AMEN_IMG='img/amen.jpg';
 function amenCard(){const n=svNext();return `<div class="amen"><span class="amen-img" style="background-image:url(${AMEN_IMG})"></span><div class="amen-in">
  <span class="amen-tag">Libéré</span><h2>7 Amen avant l'Aube</h2><p>Accédez à l'introduction, aux 7 prières de l'aube et au matériel complémentaire.</p>
  <button class="amen-go" data-a="${n>=0?'svopen':'tab'}" ${n>=0?`data-i="${n}"`:'data-t="lib"'}>Accéder au contenu <span>›</span></button></div></div>`}
+// ---------- Contenus exclusifs (upsells) : carte sur l'Accueil → page de vente (vidéo vturb) → contenu verrouillé jusqu'à l'achat ----------
+// vt = id du lecteur vturb de la vidéo de vente (à recevoir de Lucas) ; ar = ratio (56.25 = 16:9, 177.78 = vertical) ; accès = S.ent[id] (webhook KashPay à brancher)
+const UPS=[
+ {id:'arch',t:'Le Sanctuaire des Quatre Archanges',s:"Accédez à la prière de chacun des quatre archanges : protection, chemins, guérison et sagesse.",img:'img/up-arch.jpg',vt:'',ar:177.78,
+  sub:'Choisissez un archange pour ouvrir sa prière.',
+  items:[{t:'Saint Michel — Protection',s:'Protection pour vous, votre famille et votre maison.',img:'img/up-mich.jpg'},
+   {t:'Saint Gabriel — Chemins',s:'Nouveaux chemins, travail et direction de Dieu.',img:'img/up-gab.jpg'},
+   {t:'Saint Raphaël — Guérison et Restauration',s:'Guérison du corps, de ceux que vous aimez et de vos forces.',img:'img/up-raph.jpg'},
+   {t:'Saint Uriel — Sagesse',s:'Sagesse pour décider et voir les pièges.',img:'img/up-uri.jpg'}]},
+ {id:'cant',t:'Cantique Angélique',s:'Votre parcours de 7 jours, avec un audio pour chaque jour.',img:'img/up-cant.jpg',vt:'',ar:177.78,
+  sub:'Votre parcours de 7 jours',
+  secs:['Prospérité','Santé','Restauration de la famille'],
+  days:['Déposez ce qui pèse le plus','Paix pour le cœur','Santé','Travail et finances','Famille','Nouveaux chemins','Gratitude et abandon']}
+];
+const upOwned=id=>!!(S.ent&&S.ent[id]);
+const upCard=x=>`<div class="amen upc"><span class="amen-img" style="background-image:url(${x.img})"></span><div class="amen-in">
+ <span class="up-tag">${upOwned(x.id)?'✓ Débloqué':'🔒 Extra'}</span><h2>${esc(x.t)}</h2><p>${esc(x.s)}</p>
+ <button class="amen-go" data-a="upopen" data-i="${x.id}">${upOwned(x.id)?'Accéder au contenu':'Acquérir'} <span>›</span></button></div></div>`;
+const upSection=()=>`<div class="up-head"><h2>Contenus exclusifs</h2><p>Les contenus marqués 🔒 sont des extras. Touchez « Acquérir » pour en savoir plus.</p></div>${UPS.map(upCard).join('')}`;
+function vUp(){const x=UPS.find(u=>u.id===V.up)||UPS[0],own=upOwned(x.id);
+ const vsl=own?'':x.vt?`<div class="vtbox ${x.ar>100?'vert':''}"><vturb-smartplayer id="vid-${x.vt}" style="display:block;margin:0 auto;width:100%${x.ar>100?';max-width:340px':''}"><div class="vturb-player-placeholder" style="position:relative;width:100%;padding:${x.ar}% 0 0;z-index:0;background-color:black"></div></vturb-smartplayer></div>`
+  :`<div class="up-vsl">${ic('play')}<span>Vidéo de présentation<br><small>bientôt disponible</small></span></div>`;
+ const lockNote=own?'':`<p class="up-lock">🔒 Ces prières ne sont pas encore débloquées.</p>`;
+ const body=x.items?`<div class="up-items">${x.items.map(it=>`<div class="up-item ${own?'':'locked'}" style="background-image:url(${it.img})"><span class="up-n">1 prière</span><div class="up-it"><b>${own?'':'🔒 '}${esc(it.t)}</b><small>${esc(it.s)}</small>
+   <button class="up-acc" data-a="${own?'upsoon':'uplock'}">Accéder à la prière</button></div></div>`).join('')}</div>`
+  :`${x.secs.map(t=>`<span class="up-sec">${own?'':'🔒 '}${esc(t)}</span><div class="up-blur ${own?'':'on'}" data-a="${own?'upsoon':'uplock'}"><p>Prière et méditation de cette étape de votre parcours, avec son audio.</p><p>Un temps de silence, puis une déclaration de foi à répéter chaque jour.</p></div>`).join('')}
+   <span class="up-sec">Votre parcours, jour par jour</span><ol class="up-days">${x.days.map(d=>`<li>${esc(d)}</li>`).join('')}</ol>`;
+ return `${back('home')}<div class="up-title"><h1>${esc(x.t)}</h1><p>${esc(x.sub)}</p></div>${vsl}${lockNote}${body}`}
+function upLockModal(){if($('#upm'))return;const u=document.createElement('div');u.id='upm';u.className='scrim';
+ u.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h2 style="font-size:22px">🔒 Regardez la vidéo ci-dessus</h2><p class="small soft">Elle vous explique comment débloquer ces prières.</p><button class="btn gold" data-a="upmok">J'ai compris</button></div>`;
+ document.body.appendChild(u)}
 function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.includes(j)),x=SA[nx<0?0:nx];
  return `<div class="topbar"><span class="mark">${ic('crown')}<span class="wordmark">Temps d'Abondance</span></span><button class="avatar" data-a="menu" aria-label="Mon compte">${esc(first()[0].toUpperCase())}</button></div>
  <h1 class="welcome">Bienvenue, <em>${esc(first())}</em></h1>
  ${amenCard()}
  ${pdCard()}
+ ${upSection()}
  ${pioHomeCard()}
  <button class="mc d21row" data-a="tab" data-t="defi">${dfCover()}<span class="grow"><span class="eyebrow">Défi de 21 jours</span><span class="t">${dfDone()>=21?'Défi accompli 👑':!S.df.start?'21 Jours de Renouveau':dfAvail(dfNext())?`Le Jour ${dfNext()} vous attend`:`Jour ${dfDone()} accompli ✓`}</span><span class="s">${dfDone()>=21?'Votre certificat vous attend.':!S.df.start?'Un pas avec Dieu chaque jour. Commencez aujourd\'hui.':dfAvail(dfNext())?esc(DF[dfNext()-1].t):`Prochain jour dans ${pdLeft()}`}</span><span class="d21mini"><i style="width:${dfDone()/21*100}%"></i></span></span><span class="chev">${ic('chev')}</span></button>
  ${mc('data-a="tab" data-t="lib"',tile('book'),'Mes programmes','Accédez à ce qui est déjà débloqué pour vous.','gold')}
@@ -1668,9 +1720,9 @@ function render(){S.df=S.df||{start:'',done:[],last:'',notes:{}};
  D=DAILY[pdIdx()];
  const app=$('#app');if(!S.user||(API_URL&&!S.tok&&!V.offline)){app.innerHTML=vLogin();logView.last=null;return}
  logView();
- const views={sept:vSept,pio:vPio,pioday:vPioDay,pionames:vPioNames,pionov:vPioNov,defi:vDefi,defiday:vDefiDay,deficert:vDefiCert,home:vHome,lib:vLib,prog:vProg,pray:vPray,sa:vSA,journal:vJournal,theme:vTheme,shop:vShop,offer:vOffer,script:vScript,guide:vGuide,refund:vRefund,num:vNum,focus:vFocus};
+ const views={up:vUp,sept:vSept,pio:vPio,pioday:vPioDay,pionames:vPioNames,pionov:vPioNov,defi:vDefi,defiday:vDefiDay,deficert:vDefiCert,home:vHome,lib:vLib,prog:vProg,pray:vPray,sa:vSA,journal:vJournal,theme:vTheme,shop:vShop,offer:vOffer,script:vScript,guide:vGuide,refund:vRefund,num:vNum,focus:vFocus};
  const tabs=[['home','Accueil','home'],['lib','Programmes','book'],['shop','Bonus','gift'],['refund','Rembourser','card']];
- const cur={sept:'lib',pio:'lib',pioday:'lib',pionames:'lib',pionov:'lib',defi:'lib',defiday:'lib',deficert:'lib',pray:'home',prog:'lib',sa:V.saBack==='pray'?'home':V.saBack,journal:'home',theme:'shop',offer:V.offBack,script:'shop',num:'lib',focus:'lib'}[V.tab]||V.tab;
+ const cur={up:'home',sept:'lib',pio:'lib',pioday:'lib',pionames:'lib',pionov:'lib',defi:'lib',defiday:'lib',deficert:'lib',pray:'home',prog:'lib',sa:V.saBack==='pray'?'home':V.saBack,journal:'home',theme:'shop',offer:V.offBack,script:'shop',num:'lib',focus:'lib'}[V.tab]||V.tab;
  const enter=render.last!==V.tab;render.last=V.tab;
  app.innerHTML=`<main class="gut ${V.tab==='guide'?'chat':''} ${enter?'enter':''}" id="view">${views[V.tab]()}</main>
   ${V.tab!=='guide'?`<button class="lucy" data-a="tab" data-t="guide" aria-label="Des questions ? Parlez à ${PERE}"><span class="pm">L</span><span>Des questions ? Parlez à ${PERE}</span></button>`:''}
@@ -1749,6 +1801,10 @@ document.addEventListener('click',e=>{
  else if(a==='pionint'){const t=($('#pnint')||{}).value?.trim()||'';if(t.length<3){toast('Écrivez votre intention en quelques mots.');return}S.pio.nint=t.slice(0,120);save();track('pio',{ev:'neuvaine'})}
  else if(a==='pionovdone'){const n=+b.dataset.n;if(!novAvail(n))return;if(!S.pio.nd.includes(n)){S.pio.nd.push(n);S.pio.nlast=TODAY;save();track('pio',{neuvaine:n})}toast(n>=9?'🙏 Neuvaine accomplie.':`🙏 Jour ${n} prié. À demain !`)}
  else if(a==='piolivre'){pioLivre();return}
+ else if(a==='upopen'){V.up=b.dataset.i;V.tab='up';track('upsell',{id:b.dataset.i})}
+ else if(a==='uplock'){upLockModal();return}
+ else if(a==='upmok'){$('#upm')?.remove();return}
+ else if(a==='upsoon'){toast('Ce contenu sera disponible très bientôt.');return}
  else if(a==='svlock'){const i=+b.dataset.i;toast(`Cette veille s'ouvre à 3h30 du matin, dans ${svLeft(i)}.`);return}
  else if(a==='svdone'){const i=+b.dataset.i;if(!svAvail(i))return;if(!svDone(i)){S.sv7.done.push(i);save();track('sept',{fait:i})}
   if(i===0){V.sv='1';V.tab='sept';render();$('#view')&&($('#view').scrollTop=0);toast('✓ Introduction terminée. Voici votre première veille.');return}
