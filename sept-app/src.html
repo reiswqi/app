@@ -616,7 +616,23 @@ main.chat{background:#f8f1e6;color:#2a1d0c}
 .up-head{margin-top:8px}.up-head.incl{margin-top:26px;padding-top:22px;border-top:1px solid rgba(220,192,132,.22)}.up-head h2{margin:0;font:800 24px var(--body);color:#fff}.up-head p{margin:6px 0 0;font-size:14.5px;color:var(--soft)}
 .up-tag{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:900 12px var(--body);letter-spacing:.08em;text-transform:uppercase}
 .upc h2{font-size:24px}
-.up-title{border-left:4px solid #c9983a;padding-left:12px}.up-title h1{margin:0;font:800 26px/1.15 var(--body)}.up-title p{margin:4px 0 0;color:var(--soft);font-size:14px}
+.up-title{border-left:4px solid #c9983a;padding-left:12px}
+.esconder{display:none}
+.up-off{margin:18px auto 6px;max-width:400px;border-radius:22px;padding:6px;background:linear-gradient(160deg,#e2b85a,#8a6420);box-shadow:0 18px 50px rgba(226,184,90,.28);animation:upIn .7s ease both}
+@keyframes upIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.up-off-top{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:16px 10px 12px;border-radius:18px 18px 0 0;background:radial-gradient(90% 120% at 50% 0,#2b4a7a,#0d1a33)}
+.up-off-top span{display:flex;flex-direction:column;align-items:center;gap:6px;font:900 10.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#f3d995}
+.up-off-top i{width:58px;height:58px;border-radius:50%;background:center 18%/cover no-repeat;border:2px solid #e2b85a;box-shadow:0 0 18px rgba(243,217,149,.5)}
+.up-off-in{background:#fbf5e8;color:#1d2433;padding:20px 20px 22px;text-align:center}
+.up-off-in h2{margin:0;font:700 28px/1.1 'Cormorant Garamond',serif;color:#14213d}
+.up-off-s{margin:6px 0 0;font-style:italic;color:#4a5160;font-size:15px}
+.up-price{margin:14px 0 0;padding-top:14px;border-top:1px solid #e4d6b4;font:700 54px/1 'Cormorant Garamond',serif;color:#14213d}
+.up-per{margin:6px 0 0;font-weight:900;color:#8a6420;font-size:14px}
+.up-off-in ul{list-style:none;margin:16px 0 18px;padding:0;text-align:left;display:grid;gap:10px}
+.up-off-in li{position:relative;padding-left:26px;font-size:15.5px;line-height:1.4}
+.up-off-in li::before{content:'✝';position:absolute;left:4px;top:0;color:#a7781f;font-weight:900}
+.up-buy{width:100%;border:0;text-align:center;border-radius:14px;padding:17px 14px;font:900 17px var(--body);color:#062b17;background:linear-gradient(180deg,#3fcf7c,#21a45a);box-shadow:0 8px 22px rgba(33,164,90,.4);cursor:pointer}
+.up-note{margin:0;padding:14px 12px 12px;text-align:center;color:#fff;font-weight:700;font-size:14px;background:#0d1a33;border-radius:0 0 18px 18px}.up-note small{display:block;margin-top:6px;color:#b9c2d3;font-weight:400}.up-title h1{margin:0;font:800 26px/1.15 var(--body)}.up-title p{margin:4px 0 0;color:var(--soft);font-size:14px}
 .up-vsl{aspect-ratio:9/12;max-width:340px;margin:0 auto;width:100%;border-radius:14px;background:#1a120b;border:1px solid rgba(220,192,132,.4);display:grid;place-items:center;text-align:center;color:#e9cd8f;gap:6px}
 .up-vsl svg{width:44px;height:44px}.up-vsl small{color:var(--soft)}
 .up-lock{margin:4px 0;font-size:14px;color:var(--soft)}
@@ -798,7 +814,7 @@ const fdate=s=>new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long
 const seed=()=>({user:null,start:TODAY,lessons:{},journal:[],sa:null,saRead:[],gift:false,owned:[],rgift:false,refund:false,nm:{o:[],c:false,n:null,g:false},fc:{last:'',streak:0,days:[],f:{}}});
 let S;try{S=JSON.parse(localStorage.getItem('sp1'))}catch(e){}
 if(!S||!S.start)S=seed();
-S.nm=S.nm||{o:[],c:false,n:null,g:false};S.sv7=S.sv7||{done:[],start:''};S.pio=S.pio||{n:{},set:false,start:'',done:[],last:'',nint:'',nd:[],nlast:''};S.ent=S.ent||{};S.fc=S.fc||{last:'',streak:0,days:[],f:{}};
+S.nm=S.nm||{o:[],c:false,n:null,g:false};S.sv7=S.sv7||{done:[],start:''};S.pio=S.pio||{n:{},set:false,start:'',done:[],last:'',nint:'',nd:[],nlast:''};S.ent=S.ent||{};S.upOff=S.upOff||{};S.fc=S.fc||{last:'',streak:0,days:[],f:{}};
 const save=()=>{try{localStorage.setItem('sp1',JSON.stringify(S))}catch(e){}};
 const fresh=()=>({tab:'home',prog:null,cur:0,mood:null,chat:[],busy:false,play:false,pos:0,saI:0,saBack:'home',off:null,offBack:'shop',ep:null,day:false,menu:false,rform:false,fresh:false,t0:'',nt:'o',nsel:null,fm:false,fsel:-1,fown:''});
 let V=fresh(),timer=null,sample=null,D=DAILY[0];
@@ -1350,6 +1366,10 @@ function amenCard(){const n=svNext();return `<div class="amen"><span class="amen
 // vt = id du lecteur vturb de la vidéo de vente (à recevoir de Lucas) ; ar = ratio (56.25 = 16:9, 177.78 = vertical) ; accès = S.ent[id] (webhook KashPay à brancher)
 const UPS=[
  {id:'arch',t:'Le Sanctuaire des Quatre Archanges',s:"Accédez à la prière de chacun des quatre archanges : protection, chemins, guérison et sagesse.",img:'img/up-arch.jpg?v=2',vt:'6b1f42ac6bedefc90ed9c77c',ar:133.33,
+  // offre affichée sous la vidéo quand la vidéo atteint `at` secondes (temps regardé, via vturb displayHiddenElements)
+  offer:{at:284,t:'Le Bouclier Complet',s:'Les quatre archanges réunis autour de votre vie',price:'47\u202f€',per:'Moins de 12 € par archange',
+   li:["Les prières de Saint Michel, Saint Gabriel, Saint Raphaël et Saint Uriel, à écouter et à lire","Un archange pour chaque besoin : protection, chemins, guérison et sagesse","Accès à vie, sur votre téléphone"],
+   cta:'Je choisis le Bouclier Complet',url:'https://checkout.kashpay.com/checkout/checkout-1797215356401'},
   sub:'Choisissez un archange pour ouvrir sa prière.',
   items:[{t:'Saint Michel — Protection',s:'Protection pour vous, votre famille et votre maison.',img:'img/up-mich.jpg?v=2'},
    {t:'Saint Gabriel — Chemins',s:'Nouveaux chemins, travail et direction de Dieu.',img:'img/up-gab.jpg?v=2'},
@@ -1368,12 +1388,23 @@ const upSection=()=>`<div class="up-head"><h2>Contenus exclusifs</h2><p>Les cont
 function vUp(){const x=UPS.find(u=>u.id===V.up)||UPS[0],own=upOwned(x.id);
  const vsl=own?'':x.vt?`<div class="vtbox ${x.ar>100?'vert':''}"><vturb-smartplayer id="vid-${x.vt}" style="display:block;margin:0 auto;width:100%${x.ar>100?';max-width:340px':''}"><div class="vturb-player-placeholder" style="position:relative;width:100%;padding:${x.ar}% 0 0;z-index:0;background-color:black"></div></vturb-smartplayer></div>`
   :`<div class="up-vsl">${ic('play')}<span>Vidéo de présentation<br><small>bientôt disponible</small></span></div>`;
+ const o=x.offer,offer=own||!o?'':`<div class="up-off esconder" id="upoff-${x.id}"${S.upOff[x.id]?' style="display:block"':''}>
+  <div class="up-off-top">${(x.items||[]).map(it=>`<span><i style="background-image:url(${it.img})"></i>${esc(it.t.split(' — ')[0].replace('Saint ',''))}</span>`).join('')}</div>
+  <div class="up-off-in"><h2>${esc(o.t)}</h2><p class="up-off-s">${esc(o.s)}</p><div class="up-price">${esc(o.price)}</div><p class="up-per">${esc(o.per)}</p>
+  <ul>${o.li.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
+  <button class="up-buy" data-a="upbuy" data-i="${x.id}">${esc(o.cta)}</button></div>
+  <p class="up-note">Paiement unique, sans abonnement.<br><small>Paiement sécurisé par KashPay, notre partenaire de paiement.</small></p></div>`;
  const lockNote=own?'':`<p class="up-lock">🔒 Ces prières ne sont pas encore débloquées.</p>`;
  const body=x.items?`<div class="up-items">${x.items.map(it=>`<div class="up-item ${own?'':'locked'}" style="background-image:url(${it.img})"><span class="up-n">1 prière</span><div class="up-it"><b>${own?'':'🔒 '}${esc(it.t)}</b><small>${esc(it.s)}</small>
    <button class="up-acc" data-a="${own?'upsoon':'uplock'}">Accéder à la prière</button></div></div>`).join('')}</div>`
   :`${x.secs.map(t=>`<span class="up-sec">${own?'':'🔒 '}${esc(t)}</span><div class="up-blur ${own?'':'on'}" data-a="${own?'upsoon':'uplock'}"><p>Prière et méditation de cette étape de votre parcours, avec son audio.</p><p>Un temps de silence, puis une déclaration de foi à répéter chaque jour.</p></div>`).join('')}
    <span class="up-sec">Votre parcours, jour par jour</span><ol class="up-days">${x.days.map(d=>`<li>${esc(d)}</li>`).join('')}</ol>`;
- return `${back('home')}<div class="up-title"><h1>${esc(x.t)}</h1><p>${esc(x.sub)}</p></div>${vsl}${lockNote}${body}`}
+ return `${back('home')}<div class="up-title"><h1>${esc(x.t)}</h1><p>${esc(x.sub)}</p></div>${vsl}${offer}${lockNote}${body}`}
+// Offre sous la vidéo : vturb affiche #upoff-… quand la vidéo atteint offer.at secondes (le temps regardé : pause = rien ne bouge) ; une fois vue, elle reste (S.upOff)
+function upOfferHook(){if(V.tab!=='up')return;const x=UPS.find(u=>u.id===V.up);if(!x||!x.offer||upOwned(x.id)||S.upOff[x.id])return;
+ const pl=document.querySelector('vturb-smartplayer');if(!pl||pl.dataset.oh)return;pl.dataset.oh=1;
+ const go=()=>{try{pl.displayHiddenElements(x.offer.at,['#upoff-'+x.id],{persist:true})}catch(e){}};pl.addEventListener('player:ready',go);setTimeout(go,4000)}
+setInterval(()=>{if(V.tab!=='up')return;const x=UPS.find(u=>u.id===V.up),el=x&&$('#upoff-'+x.id);if(el&&!S.upOff[x.id]&&getComputedStyle(el).display!=='none'){S.upOff[x.id]=1;save();track('offre',{id:x.id,ev:'vue'})}},1000);
 function upLockModal(){if($('#upm'))return;const u=document.createElement('div');u.id='upm';u.className='scrim';
  u.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><h2 style="font-size:22px">🔒 Regardez la vidéo ci-dessus</h2><p class="small soft">Elle vous explique comment débloquer ces prières.</p><button class="btn gold" data-a="upmok">J'ai compris</button></div>`;
  document.body.appendChild(u)}
@@ -1723,11 +1754,11 @@ function render(){S.df=S.df||{start:'',done:[],last:'',notes:{}};
  const cur={up:'home',sept:'lib',pio:'lib',pioday:'lib',pionames:'lib',pionov:'lib',defi:'lib',defiday:'lib',deficert:'lib',pray:'home',prog:'lib',sa:V.saBack==='pray'?'home':V.saBack,journal:'home',theme:'shop',offer:V.offBack,script:'shop',num:'lib',focus:'lib'}[V.tab]||V.tab;
  const enter=render.last!==V.tab;render.last=V.tab;
  app.innerHTML=`<main class="gut ${V.tab==='guide'?'chat':''} ${enter?'enter':''}" id="view">${views[V.tab]()}</main>
-  ${V.tab!=='guide'?`<button class="lucy" data-a="tab" data-t="guide" aria-label="Des questions ? Parlez à ${PERE}"><span class="pm">L</span><span>Des questions ? Parlez à ${PERE}</span></button>`:''}
+  ${V.tab!=='guide'&&V.tab!=='up'?`<button class="lucy" data-a="tab" data-t="guide" aria-label="Des questions ? Parlez à ${PERE}"><span class="pm">L</span><span>Des questions ? Parlez à ${PERE}</span></button>`:''}
   <nav class="tabs" aria-label="Navigation">${tabs.map(t=>`<button data-a="tab" data-t="${t[0]}" ${cur===t[0]?'aria-current="page"':''}>${ic(t[2])}<span>${t[1]}</span></button>`).join('')}</nav>
   ${V.day?dayModal():''}${V.menu?menuSheet():''}${V.fm?focusModal():''}`;
  if(V.tab==='guide'){const v=$('#view');v.scrollTop=v.scrollHeight}
- vtLoad();svMaybePopup();pdMaybePopup();
+ vtLoad();upOfferHook();svMaybePopup();pdMaybePopup();
  watchGift();
 }
 function stopPlay(){V.play=false;clearInterval(timer)}
@@ -1802,6 +1833,7 @@ document.addEventListener('click',e=>{
  else if(a==='upopen'){V.up=b.dataset.i;V.tab='up';track('upsell',{id:b.dataset.i})}
  else if(a==='uplock'){upLockModal();return}
  else if(a==='upmok'){$('#upm')?.remove();return}
+ else if(a==='upbuy'){const x=UPS.find(u=>u.id===b.dataset.i);if(!x||!x.offer)return;track('offre',{id:x.id,ev:'clic'});location.href=x.offer.url;return}
  else if(a==='upsoon'){toast('Ce contenu sera disponible très bientôt.');return}
  else if(a==='svlock'){const i=+b.dataset.i;toast(`Cette veille s'ouvre à 3h30 du matin, dans ${svLeft(i)}.`);return}
  else if(a==='svdone'){const i=+b.dataset.i;if(!svAvail(i))return;if(!svDone(i)){S.sv7.done.push(i);save();track('sept',{fait:i})}
