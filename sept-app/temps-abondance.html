@@ -591,6 +591,19 @@ blockquote cite{display:block;margin-top:6px;font:900 11px var(--body);letter-sp
 .lucy{position:absolute;right:14px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:9px;padding:7px 16px 7px 7px;border-radius:999px;background:#fbf3df;color:#2a1d0c;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid rgba(220,192,132,.8)}
 .lucy .pm::before,.lucy .pm::after{display:none}
 .lucy .pm{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#c9983a;color:#fff;font:800 16px var(--body);flex:none;border:0}
+.lc-head{display:flex;align-items:center;gap:12px;margin:0 -20px;padding:14px 16px;background:#3a2a1f;color:#fff}
+.lc-head b{display:block;font-size:18px}.lc-head small{display:block;font-size:12.5px;color:rgba(255,255,255,.75)}
+.lc-av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#c9983a;color:#2a1d0c;font:800 18px var(--body)}
+.lc-close{padding:8px 16px;border-radius:999px;border:1px solid rgba(220,192,132,.6);color:#fff;font-weight:800;font-size:14px}
+main.chat{background:#f8f1e6;color:#2a1d0c}
+.lc-msgs{padding-top:14px}.lc-msgs .msg{font-size:15.5px;line-height:1.5}
+.lc-msgs .msg.a{background:#fff;color:#2a1d0c;border:1px solid #eadcc4;border-radius:16px}
+.lc-msgs .msg.u{align-self:flex-end;background:#c9983a;color:#1a1206;border-radius:16px}
+.lc-opt{width:100%;padding:13px 16px;border-radius:14px;border:2px solid #c9983a;background:#fff;color:#2a1d0c;font-weight:800;font-size:15px;text-align:left}
+.composer.lc-comp{background:#f8f1e6;border-top:1px solid #eadcc4}
+.lc-comp input{flex:1;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid #b98f3c;background:#fff;color:#2a1d0c;font-size:16px}
+.lc-send{padding:0 20px;border-radius:12px;background:#c9983a;color:#1a1206;font-weight:900;font-size:16px}
+.lc-foot{margin:0 -20px;padding:4px 20px 14px;text-align:center;font-size:12.5px;color:#6b5a48;background:#f8f1e6}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -750,7 +763,7 @@ const fcToday=()=>FOC[(dayN()-1)%FOC.length],fcTomorrow=()=>FOC[dayN()%FOC.lengt
 const fcDone=()=>S.fc.last===TODAY;
 const fcStreak=()=>(S.fc.last===TODAY||S.fc.last===dstr(-1))?S.fc.streak:0;
 const MOODS=['Reconnaissant','Paisible','Plein d\'espoir','En quête','Joyeux'];
-const SUGG=["Par où commencer aujourd'hui ?","Je n'arrive pas à ouvrir une vidéo","J'ai besoin d'une parole d'encouragement"];
+const SUGG=["Quand s'ouvre la prochaine prière ?","Où se trouve le Notre Père ?","J'ai une question sur un paiement","Autre chose"];
 
 /* ---------- state ---------- */
 const dstr=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1494,11 +1507,12 @@ function refundSend(){const R=V.r;R.s=4;render();
  setTimeout(()=>{S.refund=req;save();R.s=5;if(V.tab==='refund')render()},2700)}
 
 const hhmm=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-function vGuide(){return `${back('home')}<div class="wa">${pm()}<div class="grow"><h3>${PERE}</h3><p class="small soft">Assistante virtuelle · en ligne</p></div></div>
- <div class="msgs" id="msgs" aria-live="polite"><div class="msg a">Bonjour ${esc(first())}. Je suis ${PERE}, votre assistante virtuelle. Je réponds à toute heure à vos questions sur vos prières et votre parcours. Que puis-je faire pour vous ?<small>${V.t0||(V.t0=hhmm())}</small></div>
-  ${V.chat.map(m=>`<div class="msg ${m.r==='user'?'u':'a'}">${esc(m.c)}<small>${m.h}${m.r==='user'?' ✓✓':''}</small></div>`).join('')}
-  ${V.chat.length?'':SUGG.map(s=>`<button class="chip" style="align-self:flex-start" data-a="ask" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
- <form class="composer" id="chatf"><input id="chatin" type="text" placeholder="Écrivez un message…" autocomplete="off" aria-label="Votre message"><button class="send" type="submit" aria-label="Envoyer">${ic('send')}</button></form>`}
+function vGuide(){return `<div class="lc-head"><span class="lc-av">L</span><div class="grow"><b>${PERE}</b><small>Assistante de l'équipe des 7 Prières Sacrées</small></div><button class="lc-close" data-a="tab" data-t="home">Fermer</button></div>
+ <div class="msgs lc-msgs" id="msgs" aria-live="polite"><div class="msg a">Bonjour ${esc(first())} ! Je suis ${PERE}, de l'équipe des 7 Prières Sacrées 🙏 Je suis là pour vous aider. Que puis-je faire pour vous ?</div>
+  ${V.chat.map(m=>`<div class="msg ${m.r==='user'?'u':'a'}">${esc(m.c)}</div>`).join('')}
+  ${V.busy?'':SUGG.map(s=>`<button class="lc-opt" data-a="ask" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <form class="composer lc-comp" id="chatf"><input id="chatin" type="text" placeholder="Écrivez votre question ici" autocomplete="off" aria-label="Votre question"><button class="lc-send" type="submit">Envoyer</button></form>
+ <p class="lc-foot">Une vraie personne de notre équipe lit chaque conversation.</p>`}
 
 /* ---------- overlays ---------- */
 function dayModal(){const d=dayN(),from=Math.max(1,d-3),ds=Array.from({length:7},(_,i)=>from+i);
@@ -1678,12 +1692,16 @@ Réponds dans la langue de la personne (français par défaut).
 L'application : Accueil (Prière de Saint Antoine, Mes programmes, Bonus) ; Programmes (vidéos et prières à faire glisser) ; Prières Quotidiennes (prière du jour, thème du mois, journal) ; dans Programmes : Nombres Puissants (oracle des nombres, horloge, votre nombre) et Focus du Jour (une intention par jour) ; Bonus. Une nouvelle prière de Saint Antoine s'ouvre chaque jour. Le compte et le remboursement sont dans le rond en haut à droite de l'Accueil.
 Programmes vidéo : ${P.map(p=>p.t).join(' ; ')}.
 Règles : pour une commande, un paiement ou un accès perdu, n'invente rien et oriente vers l'équipe à ${SUPPORT} (réponse sous 24 heures) ; pour un remboursement, indique le rond en haut à droite de l'Accueil et ne propose aucun achat. Ne promets jamais de résultat financier, de guérison ou de délai ; aucun conseil médical, juridique ou financier. En cas de détresse grave, invite avec douceur à contacter un proche ou les services d'urgence. Si tu ne sais pas, dis-le.`;
-function fallback(q){q=q.toLowerCase();
- if(/rembours/.test(q))return "Vous pouvez demander un remboursement depuis le rond en haut à droite de l'Accueil. L'équipe répond sous 24 heures.";
+function fallback(q){const q0=q;q=q.toLowerCase();
+ if(q0===SUGG[0]){const n=svNext(),l=svLocked();return (n>=0?`La ${SEPT[n].t.toLowerCase()} est déjà ouverte pour vous dans l'onglet Programmes. `:'')+(l>=0?`La ${SEPT[l].t.toLowerCase()} s'ouvrira à 3h30 du matin (heure de votre téléphone), dans ${svLeft(l)}.`:'Toutes les veilles sont déjà ouvertes : vous pouvez les prier à votre rythme.')}
+ if(q0===SUGG[1])return "Il est dans l'onglet Programmes, rangée « Les 7 Prières Sacrées » : faites glisser jusqu'au bout, carte « Le Notre Père complet ». Il est toujours ouvert, à prier quand vous voulez.";
+ if(q0===SUGG[2])return "Pour toute question sur un paiement, écrivez-nous à "+SUPPORT+" : une personne de notre équipe vous répond sous 24 heures. Pour un remboursement, utilisez l'onglet « Rembourser » en bas de l'écran.";
+ if(q0===SUGG[3])return "Bien sûr ! Écrivez votre question juste en dessous, je vous réponds tout de suite.";
+ if(/rembours/.test(q))return "Vous pouvez demander un remboursement depuis l'onglet « Rembourser », en bas de l'écran. L'équipe répond sous 24 heures.";
  if(/paiement|commande|factur|achat/.test(q))return "Pour votre commande, notre équipe vous répond sous 24 heures à "+SUPPORT+".";
  if(/ouvrir|connexion|connecter|accès|charge|vidéo|audio/.test(q))return "Fermez puis rouvrez l'application. Si la vidéo ne s'ouvre toujours pas, écrivez à "+SUPPORT+" en indiquant son nom.";
- if(/commenc|début|aujourd/.test(q))return "Commencez par la Prière de Saint Antoine, sur l'Accueil. Elle débloque vos premières leçons.";
- return "Je suis là pour vous aider avec l'application et votre parcours. Pouvez-vous préciser votre question ?"}
+ if(/commenc|début|aujourd/.test(q))return "Commencez par l'Introduction des 7 Prières Sacrées, dans l'onglet Programmes, puis la Première Veille.";
+ return "Merci pour votre message. Une personne de notre équipe va le lire. Si votre question concerne votre accès ou un paiement, écrivez aussi à "+SUPPORT+" pour une réponse personnelle sous 24 heures."}
 async function ask(q){
  q=q.trim();if(!q||V.busy)return;V.busy=true;V.chat.push({r:'user',c:q,h:hhmm()});V.tab='guide';render();
  const box=document.createElement('div');box.className='msg a typing';box.innerHTML='<i></i><i></i><i></i>';$('#msgs').appendChild(box);
@@ -1757,7 +1775,7 @@ document.addEventListener('click',e=>{
  else if(a==='lresend'){L.s='forgot';L.err='';render();loginSubmit();return}
  else if(a==='lpassback'){L.s='pass';L.err=''}
  else if(a==='reset'){S=seed();save();V=fresh();render.last=null}
- else if(a==='ask'||a==='rask'){ask(b.dataset.q);return}
+ else if(a==='ask'||a==='rask'){track('chat',{car:b.dataset.q.length,txt:b.dataset.q,choix:1});ask(b.dataset.q);return}
  else if(a==='daygo')V.day=false;
  else if(a==='sa')openSA();
  else if(a==='sacard'){openSA();V.saI=+b.dataset.i}
@@ -1800,7 +1818,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{e.preventDefault();
  if(e.target.id==='loginf'){loginSubmit();return}
  if(e.target.id==='rmailf'){const m=$('#rmail').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){toast('Entrez une adresse e-mail valide');return}V.r.mail=m;V.r.s=2;render();$('#view').scrollTop=0}
- if(e.target.id==='chatf'){const i=$('#chatin'),q=i.value;i.value='';if(q.trim())track('chat',{car:q.length});ask(q)}
+ if(e.target.id==='chatf'){const i=$('#chatin'),q=i.value;i.value='';if(q.trim())track('chat',{car:q.length,txt:q.trim().slice(0,600)});ask(q)}
 });
 
 // starry sky: twinkling stars drifting slowly upward, a few gold ones, an occasional shooting star

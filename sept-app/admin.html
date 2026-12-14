@@ -149,7 +149,7 @@ function label(e){const d=e.detail||{};switch(e.type){
  case 'priere':return ['Leu a oração '+d.n+(d.titre?' — '+d.titre:''),d.nouvelle?'primeira leitura':'releitura'];
  case 'lecon':return ['Concluiu a lição '+d.n,'programa '+d.prog];
  case 'cadeau':return ['Desbloqueou um presente',d.type||''];
- case 'chat':return ['Mandou mensagem ao Lucy',d.car+' caracteres'];
+ case 'chat':return [d.txt?'💬 Lucy — '+(d.choix?'escolheu: ':'escreveu: ')+'« '+d.txt+' »':'Mandou mensagem à Lucy',d.car+' caracteres'];
  case 'refund':return ['PEDIU REEMBOLSO','motivo: '+(d.motif||'—')+(d.precisions?' · “'+d.precisions+'”':'')+(d.mail?' · e-mail informado: '+d.mail:'')];
  case 'away':return ['Saiu / minimizou o app','ficou '+dur(d.secs)+' ativo'];
  case 'back':return ['Voltou ao app',''];
