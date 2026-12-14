@@ -613,7 +613,7 @@ main.chat{background:#f8f1e6;color:#2a1d0c}
 .amen p{margin:0;font-size:15.5px;line-height:1.5;color:rgba(255,240,220,.82)}
 .amen-go{align-self:stretch;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;border-radius:999px;background:#38b061;color:#10200f;font:900 17px var(--body);box-shadow:0 8px 22px rgba(56,176,97,.35)}
 .amen-go span{font-size:22px;line-height:1}
-.up-head{margin-top:8px}.up-head h2{margin:0;font:800 24px var(--body);color:#fff}.up-head p{margin:6px 0 0;font-size:14.5px;color:var(--soft)}
+.up-head{margin-top:8px}.up-head.incl{margin-top:26px;padding-top:22px;border-top:1px solid rgba(220,192,132,.22)}.up-head h2{margin:0;font:800 24px var(--body);color:#fff}.up-head p{margin:6px 0 0;font-size:14.5px;color:var(--soft)}
 .up-tag{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:900 12px var(--body);letter-spacing:.08em;text-transform:uppercase}
 .upc h2{font-size:24px}
 .up-title{border-left:4px solid #c9983a;padding-left:12px}.up-title h1{margin:0;font:800 26px/1.15 var(--body)}.up-title p{margin:4px 0 0;color:var(--soft);font-size:14px}
@@ -1383,6 +1383,7 @@ function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.in
  ${amenCard()}
  ${pdCard()}
  ${upSection()}
+ <div class="up-head incl"><h2>Déjà à vous</h2><p>Vos programmes, votre défi et vos bonus sont inclus et déjà ouverts : continuez là où vous vous êtes arrêté.</p></div>
  ${pioHomeCard()}
  <button class="mc d21row" data-a="tab" data-t="defi">${dfCover()}<span class="grow"><span class="eyebrow">Défi de 21 jours</span><span class="t">${dfDone()>=21?'Défi accompli 👑':!S.df.start?'21 Jours de Renouveau':dfAvail(dfNext())?`Le Jour ${dfNext()} vous attend`:`Jour ${dfDone()} accompli ✓`}</span><span class="s">${dfDone()>=21?'Votre certificat vous attend.':!S.df.start?'Un pas avec Dieu chaque jour. Commencez aujourd\'hui.':dfAvail(dfNext())?esc(DF[dfNext()-1].t):`Prochain jour dans ${pdLeft()}`}</span><span class="d21mini"><i style="width:${dfDone()/21*100}%"></i></span></span><span class="chev">${ic('chev')}</span></button>
  ${mc('data-a="tab" data-t="lib"',tile('book'),'Mes programmes','Accédez à ce qui est déjà débloqué pour vous.','gold')}
