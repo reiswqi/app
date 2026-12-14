@@ -605,6 +605,14 @@ main.chat{background:#f8f1e6;color:#2a1d0c}
 .lc-comp input{flex:1;min-height:50px;padding:0 14px;border-radius:12px;border:2px solid #b98f3c;background:#fff;color:#2a1d0c;font-size:16px}
 .lc-send{padding:0 20px;border-radius:12px;background:#c9983a;color:#1a1206;font-weight:900;font-size:16px}
 .lc-foot{margin:0 -20px;padding:4px 20px 14px;text-align:center;font-size:12.5px;color:#6b5a48;background:#f8f1e6}
+.amen{border-radius:20px;overflow:hidden;background:#3a281c;border:1px solid rgba(236,200,120,.55);box-shadow:0 0 0 1px rgba(0,0,0,.3),0 14px 40px rgba(0,0,0,.5),0 0 46px rgba(236,190,100,.35)}
+.amen-img{display:block;aspect-ratio:2/1;background:#1a120b center 30%/cover no-repeat}
+.amen-in{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px 20px 20px}
+.amen-tag{padding:5px 14px;border-radius:999px;background:#b5202a;color:#fff;font:900 12px var(--body);letter-spacing:.1em;text-transform:uppercase}
+.amen h2{margin:0;font:800 30px/1.1 var(--body);color:#fff;letter-spacing:-.01em}
+.amen p{margin:0;font-size:15.5px;line-height:1.5;color:rgba(255,240,220,.82)}
+.amen-go{align-self:stretch;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;border-radius:999px;background:#38b061;color:#10200f;font:900 17px var(--body);box-shadow:0 8px 22px rgba(56,176,97,.35)}
+.amen-go span{font-size:22px;line-height:1}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -1316,10 +1324,15 @@ function svHero(){const n=svNext(),l=svLocked(),k=n>=0?n:(l>=0?l:7),x=SEPT[k],al
   <span class="btxt"><span class="eyebrow">Les 7 Prières Sacrées${k>0?` · Veille ${k} sur 7`:''}</span><h2>${all?'Vous avez prié les 7 veilles':esc(x.t)}</h2>
   <span class="s">${all?'Revenez à vos prières quand vous le souhaitez.':n>=0?esc(x.s)+(n===0?'.':' : ouverte pour vous.'):esc(x.s)+` : s'ouvre à 3h30 du matin, dans ${svLeft(k)}.`}</span></span>
   <span class="access">${all?'Voir le parcours':n===0?'Commencer le parcours':n>=0?'Prier cette veille':'Voir le parcours'} ${ic('arrow')}</span></button>`}
+// Grande carte « 7 Amen avant l'Aube » en tête de l'Accueil (demande de Lucas) : image, pastille « Libéré », bouton vert vers le parcours
+const AMEN_IMG='img/amen.jpg';
+function amenCard(){const n=svNext();return `<div class="amen"><span class="amen-img" style="background-image:url(${AMEN_IMG})"></span><div class="amen-in">
+ <span class="amen-tag">Libéré</span><h2>7 Amen avant l'Aube</h2><p>Accédez à l'introduction, aux 7 prières de l'aube et au matériel complémentaire.</p>
+ <button class="amen-go" data-a="${n>=0?'svopen':'tab'}" ${n>=0?`data-i="${n}"`:'data-t="lib"'}>Accéder au contenu <span>›</span></button></div></div>`}
 function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.includes(j)),x=SA[nx<0?0:nx];
  return `<div class="topbar"><span class="mark">${ic('crown')}<span class="wordmark">Temps d'Abondance</span></span><button class="avatar" data-a="menu" aria-label="Mon compte">${esc(first()[0].toUpperCase())}</button></div>
- <h1 class="welcome">Bienvenue, <em>${esc(first())}</em>,<br>dans votre Royaume Sacré</h1>
- ${svHero()}
+ <h1 class="welcome">Bienvenue, <em>${esc(first())}</em></h1>
+ ${amenCard()}
  ${pdCard()}
  ${pioHomeCard()}
  <button class="mc d21row" data-a="tab" data-t="defi">${dfCover()}<span class="grow"><span class="eyebrow">Défi de 21 jours</span><span class="t">${dfDone()>=21?'Défi accompli 👑':!S.df.start?'21 Jours de Renouveau':dfAvail(dfNext())?`Le Jour ${dfNext()} vous attend`:`Jour ${dfDone()} accompli ✓`}</span><span class="s">${dfDone()>=21?'Votre certificat vous attend.':!S.df.start?'Un pas avec Dieu chaque jour. Commencez aujourd\'hui.':dfAvail(dfNext())?esc(DF[dfNext()-1].t):`Prochain jour dans ${pdLeft()}`}</span><span class="d21mini"><i style="width:${dfDone()/21*100}%"></i></span></span><span class="chev">${ic('chev')}</span></button>
