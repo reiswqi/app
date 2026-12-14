@@ -1224,8 +1224,8 @@ const PIO_NOV=[
  {t:"Jour 9 · La consécration",p:"Cœur Sacré de Jésus, au terme de cette neuvaine, je te consacre ma vie, ma famille et {intention}. Règne sur mon cœur et sur ma maison. En toi, je mets toute ma confiance. Amen."}
 ];
 // État : S.pio = {n:{conjoint,enfants,malades,eloignes,defunts,proches}, set, start, done:[], last, nint, nd:[], nlast} ; accès : S.ent.pio (renvoyé par le serveur aux seuls acheteurs)
-const PIO_URL='';   // checkout KashPay du Carême de Padre Pio (à renseigner) : bouton des non-acheteurs
-const PIO_PRICE=''; // prix affiché sur l'offre (ex. '27\u202f€'), vide = pas de prix
+const PIO_URL='https://checkout.kashpay.com/checkout/checkout-1797216786610';   // checkout KashPay du Carême de Padre Pio (à renseigner) : bouton des non-acheteurs
+const PIO_PRICE='98\u202f€'; // prix affiché sur l'offre (ex. '27\u202f€'), vide = pas de prix
 const pioOwned=()=>!!(S.ent&&S.ent.pio);
 const pioSplit=v=>String(v||'').split(/\s*(?:,|;|\n|\bet\b|&)\s*/i).map(x=>x.trim()).filter(Boolean).slice(0,12);
 const pioJoin=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' et '+a[a.length-1];
@@ -1769,7 +1769,7 @@ function render(){S.df=S.df||{start:'',done:[],last:'',notes:{}};
  const cur={up:'home',sept:'lib',pio:'lib',pioday:'lib',pionames:'lib',pionov:'lib',defi:'lib',defiday:'lib',deficert:'lib',pray:'home',prog:'lib',sa:V.saBack==='pray'?'home':V.saBack,journal:'home',theme:'shop',offer:V.offBack,script:'shop',num:'lib',focus:'lib'}[V.tab]||V.tab;
  const enter=render.last!==V.tab;render.last=V.tab;
  app.innerHTML=`<main class="gut ${V.tab==='guide'?'chat':''} ${enter?'enter':''}" id="view">${views[V.tab]()}</main>
-  ${V.tab!=='guide'&&V.tab!=='up'?`<button class="lucy" data-a="tab" data-t="guide" aria-label="Des questions ? Parlez à ${PERE}"><span class="pm">L</span><span>Des questions ? Parlez à ${PERE}</span></button>`:''}
+  ${V.tab!=='guide'&&V.tab!=='up'&&!(V.tab==='pio'&&!pioOwned())?`<button class="lucy" data-a="tab" data-t="guide" aria-label="Des questions ? Parlez à ${PERE}"><span class="pm">L</span><span>Des questions ? Parlez à ${PERE}</span></button>`:''}
   <nav class="tabs" aria-label="Navigation">${tabs.map(t=>`<button data-a="tab" data-t="${t[0]}" ${cur===t[0]?'aria-current="page"':''}>${ic(t[2])}<span>${t[1]}</span></button>`).join('')}</nav>
   ${V.day?dayModal():''}${V.menu?menuSheet():''}${V.fm?focusModal():''}`;
  if(V.tab==='guide'){const v=$('#view');v.scrollTop=v.scrollHeight}
