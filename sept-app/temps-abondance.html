@@ -586,7 +586,8 @@ blockquote cite{display:block;margin-top:6px;font:900 11px var(--body);letter-sp
 .pionov{margin:10px 0;font:500 18px/1.55 var(--display);color:var(--ink)}.pionov .pionm{color:#f3dc98}
 .svnum{left:8px;right:auto;top:8px;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;font:700 14px var(--body);letter-spacing:0;background:#c9983a!important;color:#1a1206}
 .pc .cv .svok{top:auto;bottom:8px;left:8px;background:rgba(20,147,100,.9)}
-.modal.svpop{gap:12px;text-align:center}.svpimg{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:#000 center/cover;border:1px solid rgba(220,192,132,.5)}
+.modal.svpop{gap:12px;text-align:center}.svhero{background-position:center 35%}
+.svpimg{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:#000 center/cover;border:1px solid rgba(220,192,132,.5)}
 .svpimg .svnum{position:absolute}
 .lucy{position:absolute;right:14px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:9px;padding:7px 16px 7px 7px;border-radius:999px;background:#fbf3df;color:#2a1d0c;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid rgba(220,192,132,.8)}
 .lucy .pm::before,.lucy .pm::after{display:none}
@@ -1309,13 +1310,16 @@ function svPopup(){if($('#svpop')||$('#unlock'))return;const n=svNext();if(n<0)r
  document.body.appendChild(u);track('svpopup',{etape:n})}
 function svMaybePopup(){if(!S.user||V.svp||V.day||V.menu||V.fm||V.tab!=='home'||$('#unlock')||$('#pdpop')||$('#svpop')||$('#welcome'))return;
  if(svNext()<0)return;V.svp=true;setTimeout(svPopup,700)}
+// Grande carte de l'Accueil : le parcours des 7 Prières Sacrées (prochaine étape ouverte, sinon la prochaine à s'ouvrir)
+function svHero(){const n=svNext(),l=svLocked(),k=n>=0?n:(l>=0?l:7),x=SEPT[k],all=S.sv7.done.length>=SEPT.length;
+ return `<button class="hc hero banner svhero" data-a="${n>=0?'svopen':'tab'}" ${n>=0?`data-i="${n}"`:'data-t="lib"'} style="background-image:url(${x.img})">
+  <span class="btxt"><span class="eyebrow">Les 7 Prières Sacrées${k>0?` · Veille ${k} sur 7`:''}</span><h2>${all?'Vous avez prié les 7 veilles':esc(x.t)}</h2>
+  <span class="s">${all?'Revenez à vos prières quand vous le souhaitez.':n>=0?esc(x.s)+(n===0?'.':' : ouverte pour vous.'):esc(x.s)+` : s'ouvre à 3h30 du matin, dans ${svLeft(k)}.`}</span></span>
+  <span class="access">${all?'Voir le parcours':n===0?'Commencer le parcours':n>=0?'Prier cette veille':'Voir le parcours'} ${ic('arrow')}</span></button>`}
 function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.includes(j)),x=SA[nx<0?0:nx];
  return `<div class="topbar"><span class="mark">${ic('crown')}<span class="wordmark">Temps d'Abondance</span></span><button class="avatar" data-a="menu" aria-label="Mon compte">${esc(first()[0].toUpperCase())}</button></div>
  <h1 class="welcome">Bienvenue, <em>${esc(first())}</em>,<br>dans votre Royaume Sacré</h1>
- <button class="hc hero banner" data-a="tab" data-t="lib" style="background-image:url(${x.img})">
-   <span class="btxt"><span class="eyebrow">${open>1?`${open} prières ouvertes sur ${SA.length}`:'Votre prière sacrée'}</span><h2>${esc(x.t)}</h2>
-   <span class="s">${nx<0?"Une nouvelle prière s'ouvre demain.":S.gift?"Ouverte pour vous aujourd'hui.":'Lisez-la pour débloquer de nouvelles leçons.'}</span></span>
-  <span class="access">Ouvrir la prière ${ic('arrow')}</span></button>
+ ${svHero()}
  ${pdCard()}
  ${pioHomeCard()}
  <button class="mc d21row" data-a="tab" data-t="defi">${dfCover()}<span class="grow"><span class="eyebrow">Défi de 21 jours</span><span class="t">${dfDone()>=21?'Défi accompli 👑':!S.df.start?'21 Jours de Renouveau':dfAvail(dfNext())?`Le Jour ${dfNext()} vous attend`:`Jour ${dfDone()} accompli ✓`}</span><span class="s">${dfDone()>=21?'Votre certificat vous attend.':!S.df.start?'Un pas avec Dieu chaque jour. Commencez aujourd\'hui.':dfAvail(dfNext())?esc(DF[dfNext()-1].t):`Prochain jour dans ${pdLeft()}`}</span><span class="d21mini"><i style="width:${dfDone()/21*100}%"></i></span></span><span class="chev">${ic('chev')}</span></button>
