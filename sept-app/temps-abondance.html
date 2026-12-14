@@ -1342,7 +1342,7 @@ function svHero(){const n=svNext(),l=svLocked(),k=n>=0?n:(l>=0?l:7),x=SEPT[k],al
   <span class="s">${all?'Revenez à vos prières quand vous le souhaitez.':n>=0?esc(x.s)+(n===0?'.':' : ouverte pour vous.'):esc(x.s)+` : s'ouvre à 3h30 du matin, dans ${svLeft(k)}.`}</span></span>
   <span class="access">${all?'Voir le parcours':n===0?'Commencer le parcours':n>=0?'Prier cette veille':'Voir le parcours'} ${ic('arrow')}</span></button>`}
 // Grande carte « 7 Amen avant l'Aube » en tête de l'Accueil (demande de Lucas) : image, pastille « Libéré », bouton vert vers le parcours
-const AMEN_IMG='img/amen.jpg';
+const AMEN_IMG='img/amen.jpg?v=2';
 function amenCard(){const n=svNext();return `<div class="amen"><span class="amen-img" style="background-image:url(${AMEN_IMG})"></span><div class="amen-in">
  <span class="amen-tag">Libéré</span><h2>7 Amen avant l'Aube</h2><p>Accédez à l'introduction, aux 7 prières de l'aube et au matériel complémentaire.</p>
  <button class="amen-go" data-a="${n>=0?'svopen':'tab'}" ${n>=0?`data-i="${n}"`:'data-t="lib"'}>Accéder au contenu <span>›</span></button></div></div>`}
