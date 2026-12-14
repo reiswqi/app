@@ -623,6 +623,8 @@ main.chat{background:#f8f1e6;color:#2a1d0c}
 .up-off-top{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:16px 10px 12px;border-radius:18px 18px 0 0;background:radial-gradient(90% 120% at 50% 0,#2b4a7a,#0d1a33)}
 .up-off-top span{display:flex;flex-direction:column;align-items:center;gap:6px;font:900 10.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#f3d995}
 .up-off-top i{width:58px;height:58px;border-radius:50%;background:center 18%/cover no-repeat;border:2px solid #e2b85a;box-shadow:0 0 18px rgba(243,217,149,.5)}
+.up-off-img{aspect-ratio:2/1;border-radius:18px 18px 0 0;background:center 20%/cover no-repeat}
+.up-off-top[hidden]{display:none}
 .up-off-in{background:#fbf5e8;color:#1d2433;padding:20px 20px 22px;text-align:center}
 .up-off-in h2{margin:0;font:700 28px/1.1 'Cormorant Garamond',serif;color:#14213d}
 .up-off-s{margin:6px 0 0;font-style:italic;color:#4a5160;font-size:15px}
@@ -1376,6 +1378,9 @@ const UPS=[
    {t:'Saint Raphaël — Guérison et Restauration',s:'Guérison du corps, de ceux que vous aimez et de vos forces.',img:'img/up-raph.jpg?v=2'},
    {t:'Saint Uriel — Sagesse',s:'Sagesse pour décider et voir les pièges.',img:'img/up-uri.jpg?v=2'}]},
  {id:'cant',t:'Cantique Angélique',s:'Votre parcours de 7 jours, avec un audio pour chaque jour.',img:'img/up-cant.jpg?v=2',vt:'6b1f42acd3bd028d4235f497',ar:133.33,
+  offer:{at:475,t:'Le Cantique Angélique',s:'Sept jours de chant sacré, un pour chaque jour',price:'39,90\u202f€',per:'Moins de 6 € par jour de chant sacré',
+   li:["7 jours pour confier à Dieu vos fardeaux, votre paix, votre santé, votre travail, votre famille, vos nouveaux chemins et votre gratitude","Un jour s'ouvre à la fois, ici même dans l'application","Chaque jour : un chant à écouter, une prière à lire et une déclaration de foi"],
+   cta:'Je veux le Cantique Angélique',url:'https://checkout.kashpay.com/checkout/checkout-1797215891447'},
   sub:'Votre parcours de 7 jours',
   secs:['Prospérité','Santé','Restauration de la famille'],
   days:['Déposez ce qui pèse le plus','Paix pour le cœur','Santé','Travail et finances','Famille','Nouveaux chemins','Gratitude et abandon']}
@@ -1389,7 +1394,7 @@ function vUp(){const x=UPS.find(u=>u.id===V.up)||UPS[0],own=upOwned(x.id);
  const vsl=own?'':x.vt?`<div class="vtbox ${x.ar>100?'vert':''}"><vturb-smartplayer id="vid-${x.vt}" style="display:block;margin:0 auto;width:100%${x.ar>100?';max-width:340px':''}"><div class="vturb-player-placeholder" style="position:relative;width:100%;padding:${x.ar}% 0 0;z-index:0;background-color:black"></div></vturb-smartplayer></div>`
   :`<div class="up-vsl">${ic('play')}<span>Vidéo de présentation<br><small>bientôt disponible</small></span></div>`;
  const o=x.offer,offer=own||!o?'':`<div class="up-off esconder" id="upoff-${x.id}"${S.upOff[x.id]?' style="display:block"':''}>
-  <div class="up-off-top">${(x.items||[]).map(it=>`<span><i style="background-image:url(${it.img})"></i>${esc(it.t.split(' — ')[0].replace('Saint ',''))}</span>`).join('')}</div>
+  ${x.items?'':`<div class="up-off-img" style="background-image:url(${x.img})"></div>`}<div class="up-off-top"${x.items?'':' hidden'}>${(x.items||[]).map(it=>`<span><i style="background-image:url(${it.img})"></i>${esc(it.t.split(' — ')[0].replace('Saint ',''))}</span>`).join('')}</div>
   <div class="up-off-in"><h2>${esc(o.t)}</h2><p class="up-off-s">${esc(o.s)}</p><div class="up-price">${esc(o.price)}</div><p class="up-per">${esc(o.per)}</p>
   <ul>${o.li.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
   <button class="up-buy" data-a="upbuy" data-i="${x.id}">${esc(o.cta)}</button></div>
