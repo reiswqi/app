@@ -1271,7 +1271,7 @@ function vSept(){const id=String(V.sv||'0'),x=id[0]==='p'?SEPT_PLUS[+id.slice(1)
 function vHome(){const open=saOpen(),nx=SA.findIndex((x,j)=>j<open&&!S.saRead.includes(j)),x=SA[nx<0?0:nx];
  return `<div class="topbar"><span class="mark">${ic('crown')}<span class="wordmark">Temps d'Abondance</span></span><button class="avatar" data-a="menu" aria-label="Mon compte">${esc(first()[0].toUpperCase())}</button></div>
  <h1 class="welcome">Bienvenue, <em>${esc(first())}</em>,<br>dans votre Royaume Sacré</h1>
- <button class="hc hero banner" data-a="sa" style="background-image:url(${x.img})">
+ <button class="hc hero banner" data-a="tab" data-t="lib" style="background-image:url(${x.img})">
    <span class="btxt"><span class="eyebrow">${open>1?`${open} prières ouvertes sur ${SA.length}`:'Votre prière sacrée'}</span><h2>${esc(x.t)}</h2>
    <span class="s">${nx<0?"Une nouvelle prière s'ouvre demain.":S.gift?"Ouverte pour vous aujourd'hui.":'Lisez-la pour débloquer de nouvelles leçons.'}</span></span>
   <span class="access">Ouvrir la prière ${ic('arrow')}</span></button>

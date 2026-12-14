@@ -5,7 +5,7 @@ Lucas (Brésil, parle portugais avec Claude, ton chaleureux, réponses courtes) 
 ## Ce que c'est (13/12/2026)
 Copie **exacte** du 1er app (`reiswqi/app`, commit e585f17 : Saint Antoine, programmes vturb, thème du mois, défi 21 jours, Padre Pio, entrée par e-mail sans mot de passe, admin, blocages…), **en gardant tout**, avec en plus l'axe principal de cet app : **« Les 7 Prières Sacrées »** (parcours des 7 veilles).
 - `SEPT` (0 Introduction, 1 Première Veille · Le Notre Père complet, 2 Pardon, 3 Guérison, 4 Libération, 5 Prospérité, 6 Paix, 7 Alliance) + `SEPT_PLUS` (Guide rapide, Le Notre Père complet). Images de Lucas (ChatGPT) : `img/sv0–sv7.jpg`, `img/svg.jpg`, `img/svp.jpg` (600×900, sans texte).
-- 1er rail de « Programmes » (+ matériel complémentaire). Pas sur l'Accueil (Lucas, 14/12/2026). Numéro dans une pastille dorée (`.svnum`). Route `#7-prieres`.
+- 1er rail de « Programmes » (+ matériel complémentaire). Pas sur l'Accueil (Lucas, 14/12/2026) ; la grande carte « La Grande Prière de Saint Antoine » de l'Accueil ouvre Programmes (où ce rail est en premier) au lieu de la prière. Numéro dans une pastille dorée (`.svnum`). Route `#7-prieres`.
 - Vue `sept` (`vSept`) : **provisoire** (« Bientôt ») — Lucas va montrer le contenu de chaque prière ; à définir aussi : une par jour ou toutes ouvertes.
 - Stockage local `sp1`, `sp_q`, `sp_dev`.
 
