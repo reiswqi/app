@@ -1349,13 +1349,13 @@ function amenCard(){const n=svNext();return `<div class="amen"><span class="amen
 // ---------- Contenus exclusifs (upsells) : carte sur l'Accueil → page de vente (vidéo vturb) → contenu verrouillé jusqu'à l'achat ----------
 // vt = id du lecteur vturb de la vidéo de vente (à recevoir de Lucas) ; ar = ratio (56.25 = 16:9, 177.78 = vertical) ; accès = S.ent[id] (webhook KashPay à brancher)
 const UPS=[
- {id:'arch',t:'Le Sanctuaire des Quatre Archanges',s:"Accédez à la prière de chacun des quatre archanges : protection, chemins, guérison et sagesse.",img:'img/up-arch.jpg',vt:'6b1f42ac6bedefc90ed9c77c',ar:133.33,
+ {id:'arch',t:'Le Sanctuaire des Quatre Archanges',s:"Accédez à la prière de chacun des quatre archanges : protection, chemins, guérison et sagesse.",img:'img/up-arch.jpg?v=2',vt:'6b1f42ac6bedefc90ed9c77c',ar:133.33,
   sub:'Choisissez un archange pour ouvrir sa prière.',
-  items:[{t:'Saint Michel — Protection',s:'Protection pour vous, votre famille et votre maison.',img:'img/up-mich.jpg'},
-   {t:'Saint Gabriel — Chemins',s:'Nouveaux chemins, travail et direction de Dieu.',img:'img/up-gab.jpg'},
-   {t:'Saint Raphaël — Guérison et Restauration',s:'Guérison du corps, de ceux que vous aimez et de vos forces.',img:'img/up-raph.jpg'},
-   {t:'Saint Uriel — Sagesse',s:'Sagesse pour décider et voir les pièges.',img:'img/up-uri.jpg'}]},
- {id:'cant',t:'Cantique Angélique',s:'Votre parcours de 7 jours, avec un audio pour chaque jour.',img:'img/up-cant.jpg',vt:'6b1f42acd3bd028d4235f497',ar:133.33,
+  items:[{t:'Saint Michel — Protection',s:'Protection pour vous, votre famille et votre maison.',img:'img/up-mich.jpg?v=2'},
+   {t:'Saint Gabriel — Chemins',s:'Nouveaux chemins, travail et direction de Dieu.',img:'img/up-gab.jpg?v=2'},
+   {t:'Saint Raphaël — Guérison et Restauration',s:'Guérison du corps, de ceux que vous aimez et de vos forces.',img:'img/up-raph.jpg?v=2'},
+   {t:'Saint Uriel — Sagesse',s:'Sagesse pour décider et voir les pièges.',img:'img/up-uri.jpg?v=2'}]},
+ {id:'cant',t:'Cantique Angélique',s:'Votre parcours de 7 jours, avec un audio pour chaque jour.',img:'img/up-cant.jpg?v=2',vt:'6b1f42acd3bd028d4235f497',ar:133.33,
   sub:'Votre parcours de 7 jours',
   secs:['Prospérité','Santé','Restauration de la famille'],
   days:['Déposez ce qui pèse le plus','Paix pour le cœur','Santé','Travail et finances','Famille','Nouveaux chemins','Gratitude et abandon']}
