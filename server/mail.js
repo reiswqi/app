@@ -45,11 +45,6 @@ function accessEmail(email, name) {
  En touchant le bouton, vous entrez <b>directement</b> dans votre espace.
  <p style="margin:14px 0 0"><b>Aucun mot de passe à retenir :</b> la prochaine fois, indiquez simplement l'adresse e-mail de votre achat.</p>
 </td></tr>
-  <tr><td valign="top" style="padding:6px 12px 6px 0;font-weight:bold;color:#8a6a1e">2.</td><td style="padding:6px 0">Choisir un mot de passe (6 caractères minimum)<br><span style="font-size:16px;color:#6b6b6b">Conseil : notez-le sur un papier.</span></td></tr>
-  <tr><td valign="top" style="padding:6px 12px 6px 0;font-weight:bold;color:#8a6a1e">3.</td><td style="padding:6px 0">Toucher « Créer mon accès et entrer »</td></tr>
- </table>
- <p style="margin:16px 0 0">C'est tout ! La prochaine fois, l'application vous reconnaîtra.</p>
-</td></tr>
 <tr><td style="padding:22px 26px 0;font-size:17px;line-height:1.6;color:#3a3a3a">
  <b>Besoin d'aide ?</b> Répondez simplement à cet e-mail : nous vous aidons avec plaisir.
 </td></tr>
